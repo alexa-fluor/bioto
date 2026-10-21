@@ -10,7 +10,7 @@ under its own heading, as the 2025 winners did. Plain language first, detail bel
 
 ---
 
-## Bioto: a research assistant that checks its own work
+## Bioto: an autonomous research agent that generates and tests new ideas
 
 **In one paragraph.** You give Bioto a published computational-biology paper, its code and its
 benchmark. It finds where the method is weak, tests improvements, and reports a gain only if it

@@ -1,12 +1,13 @@
-# Bioto — an autonomous research assistant for computational biology
+# Bioto — an autonomous research agent that generates and tests new ideas for published ML models in biology
 
 **New here and not a programmer? Start with [`docs/QUICKSTART.md`](docs/QUICKSTART.md).**
 iGEM judges: criteria map in [`docs/IGEM_SOFTWARE.md`](docs/IGEM_SOFTWARE.md). Licence: MIT.
 
 In plain words: give Bioto a published paper, its code and its benchmark. It finds the method's
-weak points, tests new ideas, checks that any gain is real (no train/test leakage, no lucky seed),
-and writes a short report where every claim is backed by a verified quote. It asks you before any
-important decision.
+weak points, borrows mechanisms from other fields to propose new ideas, checks that each idea is
+genuinely new, tests the best against the locked baseline, ablates the winner and writes a short report.
+Safeguards keep that output believable: any gain is checked to be real (no train/test leakage, no lucky
+seed) and every claim in the report is backed by a verified quote. It asks you before any important decision.
 
 ## Who it is for, and why it is not "just an LLM wrapper"
 
