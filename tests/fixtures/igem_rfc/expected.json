@@ -1,0 +1,27 @@
+{
+  "_comment": "Known answers for tools/adapters/igem_rfc.py --validate, under standard RFC10. Every position is 1-based and refers to the FORWARD sequence in parts.fasta, counted by hand from the planted site; the headers in that file say where each site was put. A reader can verify each row against the sequence and the enzyme's recognition site without running anything.",
+  "_standard": "RFC10",
+  "clean_mkg": {
+    "illegal": [],
+    "discouraged": [],
+    "note": "a compliant insert: none of the five forbidden sites, none of the five discouraged ones"
+  },
+  "ecori_at_7": {
+    "illegal": [{"enzyme": "EcoRI", "site": "GAATTC", "start": 7, "strand": "+"}],
+    "discouraged": [],
+    "note": "EcoRI is in the prefix, so an internal EcoRI site makes the part un-assemblable"
+  },
+  "sapi_reverse_strand": {
+    "illegal": [],
+    "discouraged": [{"enzyme": "SapI", "site": "GCTCTTC", "start": 8, "strand": "-"}],
+    "note": "SapI is non-palindromic and discouraged rather than forbidden: this row fails any scanner that ignores the reverse strand, and any that puts the secondary set in the wrong tier"
+  },
+  "noti_4_psti_15": {
+    "illegal": [
+      {"enzyme": "NotI", "site": "GCGGCCGC", "start": 4, "strand": "+"},
+      {"enzyme": "PstI", "site": "CTGCAG", "start": 15, "strand": "+"}
+    ],
+    "discouraged": [],
+    "note": "two forbidden sites in one insert; order is by position"
+  }
+}

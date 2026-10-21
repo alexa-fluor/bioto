@@ -1,0 +1,10 @@
+{
+  "_comment": "next_action.type -> orchestrator model for that fresh step. BIOLOGICAL steps (read biological content or make a research judgement) stay on claude-opus-5, because the newer model's bio safety classifier may refuse legitimate life-science work. TECHNICAL steps (plumbing, code, orchestration, reporting) run on claude-opus-5-5. Unknown/unlisted types default to claude-opus-5 (the safe, biology-capable model). PIPELINE_MODEL, if set, overrides every step. max_call.sh verdicts (ablation_critic, selector, meta_review) and supervise.sh gate sessions are biological judgements and stay on claude-opus-5.",
+  "claude-opus-5": ["mechanism_queries", "select_abstracts", "transfer", "limitations", "limitation_verify",
+                    "seed_ideas", "novelty", "blind_derivation", "subset_critic", "fullset_critic", "evolve",
+                    "ablation_plan", "review", "rebuttal_plan", "baseline_verdict", "subset_design",
+                    "tie_break", "audit_adjudicate", "problem_check"],
+  "claude-opus-5-5": ["ingest", "discover", "card", "summarise", "run_codex", "launch", "collect", "verify",
+                      "report_assemble", "report_update", "tool_add", "tool_repair", "audit_run", "lock",
+                      "precompute", "implement_spec", "implement", "wait"]
+}

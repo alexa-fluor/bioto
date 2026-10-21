@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bioto Setup</title>
+<style>
+  :root{--bg:#f6f6f3;--panel:#fff;--ink:#1a1a18;--muted:#5d5d56;--line:#d9d9d2;--accent:#2f6690;--accent-ink:#fff;
+        --good:#2e7d4f;--good-bg:#e8f4ec;--bad:#a33a3a;--bad-bg:#f8eaea;--warn:#946f1f;--warn-bg:#f8f1e1}
+  @media (prefers-color-scheme:dark){:root{--bg:#151518;--panel:#1f1f23;--ink:#ececea;--muted:#a8a8a2;--line:#38383f;
+        --accent:#82b4dc;--accent-ink:#10161c;--good:#6ec28f;--good-bg:#1a2a20;--bad:#e08585;--bad-bg:#2e1c1c;--warn:#dcb764;--warn-bg:#2c2618}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+  main{max-width:760px;margin:0 auto;padding:24px 16px 80px}
+  h1{font-size:28px;margin:0 0 4px} h2{font-size:23px;margin:0 0 6px}
+  .sub{color:var(--muted);margin:0 0 20px}
+  .bar{display:flex;gap:6px;margin:18px 0 22px}
+  .bar span{flex:1;height:8px;border-radius:4px;background:var(--line)} .bar span.on{background:var(--accent)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px}
+  label{display:block;font-weight:600;margin:18px 0 4px}
+  .hint{color:var(--muted);font-size:15px;margin:0 0 6px;font-weight:400}
+  input[type=text],input[type=password],input[type=email],input[type=number],select,textarea{
+    width:100%;font:inherit;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+  textarea{min-height:110px;resize:vertical}
+  input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+  .row{display:flex;gap:10px} .row>*:first-child{flex:1}
+  button{font:inherit;font-weight:600;padding:11px 20px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:disabled{opacity:.5;cursor:default}
+  .nav{display:flex;justify-content:space-between;margin-top:26px}
+  .pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:14px;font-weight:600}
+  .ok{background:var(--good-bg);color:var(--good)} .no{background:var(--bad-bg);color:var(--bad)} .meh{background:var(--warn-bg);color:var(--warn)}
+  .item{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .item:last-child{border:0} .item small{display:block;color:var(--muted);font-size:15px}
+  code{background:var(--bg);padding:1px 6px;border-radius:5px;font-size:.92em}
+  .msg{margin-top:10px;padding:10px 12px;border-radius:8px;font-size:16px} .msg.good{background:var(--good-bg);color:var(--good)} .msg.bad{background:var(--bad-bg);color:var(--bad)}
+  details{margin-top:18px} summary{cursor:pointer;font-weight:600}
+  pre{white-space:pre-wrap;background:var(--bg);padding:12px;border-radius:8px;font-size:14px;max-height:260px;overflow:auto}
+  .pub{display:grid;grid-template-columns:1fr 160px;gap:10px;align-items:center}
+</style>
+</head>
+<body><main>
+<h1>Bioto setup</h1>
+<p class="sub">A few plain questions. Nothing is saved until the last step, and you can come back and redo it any time.</p>
+<div class="bar" id="bar" aria-hidden="true"></div>
+<div class="card" id="card" aria-live="polite"></div>
+</main>
+<script>
+const T = new URLSearchParams(location.search).get("t");
+const api = async (p, body) => {
+  const r = await fetch(p + "?t=" + encodeURIComponent(T), body === undefined ? {} :
+    {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  return r.json();
+};
+const S = {env: {}, metric: "Pearson correlation", cost: "2", identity: 30, published: {}, guard_metric: "none", datasets: "", doi: "",
+           code_dir: "", data_dir: "", goal: "", why: "", opening: "", custom_metric: "", custom_direction: "max", data_source: "", published_source: ""};
+let P = null, step = Math.max(0, Math.min(6, (parseInt((location.hash.match(/step=(\d)/) || [])[1]) || 1) - 1)), lastDoi = null;  // #step=N deep-links a screen (used for documentation screenshots)
+const METRICS = ["Pearson correlation","Spearman correlation","R squared","RMSE (error, lower is better)","MAE (error, lower is better)","AUROC","AUPRC","Accuracy","F1 score","MCC"];
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const bind = (id, obj, key) => { const e = $("#"+id); e.value = obj[key] ?? ""; e.oninput = () => obj[key] = e.value; };
+const names = () => (S.datasets.split(/[,\n]/).map(x => x.trim()).filter(Boolean).length ? S.datasets.split(/[,\n]/).map(x => x.trim()).filter(Boolean) : ["main"]);
+
+const steps = [
+ // 0 ------------------------------------------------------------------ welcome + checks
+ { title: "Welcome", html: () => `
+   <h2>Let's get you ready</h2>
+   <p class="sub">Bioto takes one published paper, finds where its method is weak, tests improvements honestly, and writes a short report.
+   Here is what is on this computer right now.</p>
+   ${P.items.map(i => `<div class="item"><div><b>${esc(i.name)}</b>${i.ok ? "" : `<small>${esc(i.fix)}</small>`}</div>
+      <span class="pill ${i.ok ? "ok" : "no"}">${i.ok ? "ready" : "missing"}</span></div>`).join("")}
+   <p class="hint" style="margin-top:14px">Anything marked missing can be fixed later. You can continue and fill in the questions now.</p>
+   ${P.has_problem ? `<div class="msg bad">A problem file already exists here. If you save at the end, the old one is kept as a backup copy.</div>` : ""}
+   ${P.locked ? `<div class="msg bad"><b>This project is locked.</b> A run has already started, so the problem can no longer be changed here.</div>` : ""}`,
+   ready: () => !P.locked },
+ // 1 ------------------------------------------------------------------ email + keys
+ { title: "You", html: () => `
+   <h2>Your email address</h2>
+   <p class="sub">Journals' free-access services ask programs to identify themselves with an email. It is never shared or used for mailing.</p>
+   <label for="e1">Email</label><input id="e1" type="email" autocomplete="email" placeholder="you@university.edu">
+   <details><summary>Optional free boosters (skip if unsure)</summary>
+    <p class="hint">Each makes literature search faster or wider. Leaving them empty works fine. Keys stay on this computer only.</p>
+    <label for="e2">PubMed (NCBI) API key</label><input id="e2" type="password" autocomplete="off" placeholder="${P.env.NCBI_API_KEY ? "already saved: leave blank to keep" : ""}">
+    <label for="e3">Semantic Scholar key</label><input id="e3" type="password" autocomplete="off" placeholder="${P.env.SEMANTIC_SCHOLAR_KEY ? "already saved: leave blank to keep" : ""}">
+   </details>`,
+   after: () => { $("#e1").value = S.env.UNPAYWALL_EMAIL ?? P.plain.UNPAYWALL_EMAIL ?? ""; $("#e1").oninput = e => { S.env.UNPAYWALL_EMAIL = e.target.value; S.env.NCBI_EMAIL = e.target.value; };
+     $("#e2").oninput = e => S.env.NCBI_API_KEY = e.target.value; $("#e3").oninput = e => S.env.SEMANTIC_SCHOLAR_KEY = e.target.value; },
+   ready: () => /.+@.+\..+/.test(S.env.UNPAYWALL_EMAIL ?? P.plain.UNPAYWALL_EMAIL ?? ""), need: "Please enter a valid email address." },
+ // 2 ------------------------------------------------------------------ compute
+ { title: "Computer", html: () => `
+   <h2>Where will the experiments run?</h2>
+   ${P.gpu ? `<div class="msg good">An NVIDIA graphics card was found. Experiments will run on this computer. Nothing more to do here.</div>`
+     : `<p class="sub">No NVIDIA graphics card was found, which is very common. Kaggle offers a free one online (about 30 hours a week).</p>
+        <p>1. Make a free account at <b>kaggle.com</b>.<br>2. Open <b>Settings → API → Create New Token</b>.<br>3. Paste your Kaggle username and the token below.</p>
+        ${P.kaggle ? `<div class="msg good">Kaggle details are already saved. You can leave these blank.</div>` : ""}
+        <label for="k1">Kaggle username</label><input id="k1" type="text" autocomplete="off" value="${esc(P.plain.KAGGLE_USERNAME)}">
+        <label for="k2">Kaggle token</label><input id="k2" type="password" autocomplete="off" placeholder="${P.kaggle ? "leave blank to keep" : ""}">`}`,
+   after: () => { if (!P.gpu) { $("#k1").oninput = e => S.env.KAGGLE_USERNAME = e.target.value; $("#k2").oninput = e => S.env.KAGGLE_KEY = e.target.value; } },
+   ready: () => P.gpu || P.kaggle || (S.env.KAGGLE_KEY && S.env.KAGGLE_USERNAME), need: "Please enter your Kaggle username and token, or ask your IT person for a GPU computer." },
+ // 3 ------------------------------------------------------------------ paper
+ { title: "Paper", html: () => `
+   <h2>The paper you want to improve</h2>
+   <label for="doi">Its DOI or arXiv link</label><p class="hint">Example: 10.1038/s41586-021-03819-2 &nbsp;or&nbsp; arxiv.org/abs/2410.09543</p>
+   <div class="row"><input id="doi" type="text" autocomplete="off"><button id="look" type="button">Look up</button></div>
+   <div id="doimsg"></div>
+   <label for="code">Folder with the paper's released code</label><p class="hint">Usually downloaded from the paper's GitHub link.</p>
+   <div class="row"><input id="code" type="text" placeholder="inputs/code/"><button id="pc" type="button">Browse…</button></div><div id="codemsg"></div>
+   <label for="data">Folder with the benchmark data</label>
+   <div class="row"><input id="data" type="text" placeholder="data/"><button id="pd" type="button">Browse…</button></div><div id="datamsg"></div>
+   <details><summary>Where did the data come from? (optional)</summary>
+     <input id="dsrc" type="text" placeholder="e.g. SKEMPI v2, downloaded 2026-10-12"></details>`,
+   after: () => {
+     bind("doi", S, "doi"); bind("code", S, "code_dir"); bind("data", S, "data_dir"); bind("dsrc", S, "data_source");
+     const look = async () => { const r = await api("/api/doi", {doi: S.doi}); lastDoi = r.ok ? r : null;
+       $("#doimsg").innerHTML = r.ok ? `<div class="msg good">${r.title ? "Found: <b>" + esc(r.title) + "</b> (" + esc(r.journal) + " " + esc(r.year) + ")" : "Accepted (could not fetch the title, which is fine)."}</div>` : `<div class="msg bad">${esc(r.error)}</div>`; };
+     $("#look").onclick = look; if (S.doi) look();
+     const chk = async (id, msg) => { const r = await api("/api/dir", {path: $("#"+id).value || $("#"+id).placeholder}); $("#"+msg).innerHTML = r.ok ? `<div class="msg good">Found ${r.items} items.</div>` : `<div class="msg bad">${esc(r.error)}</div>`; };
+     for (const [id, msg, btn, key] of [["code","codemsg","pc","code_dir"],["data","datamsg","pd","data_dir"]]) {
+       $("#"+id).onchange = () => chk(id, msg);
+       $("#"+btn).onclick = async () => { const r = await api("/api/pick", {}); if (r.path) { $("#"+id).value = r.path; S[key] = r.path; chk(id, msg); } else alert("Please type the folder path instead."); };
+     } },
+   ready: () => /10\.\d{4,}\/|arxiv/i.test(S.doi), need: "Please enter the paper's DOI or arXiv link." },
+ // 4 ------------------------------------------------------------------ goal
+ { title: "Goal", html: () => `
+   <h2>What do you want improved?</h2>
+   <p class="sub">Write as you would brief a new PhD student. A few sentences each is plenty. This is the only part Bioto cannot guess.</p>
+   <label for="goal">What should the improved method be able to do?</label><textarea id="goal" placeholder="e.g. The paper predicts stability of single proteins. I want a model that works for protein complexes."></textarea>
+   <label for="why">Why this benchmark?</label><textarea id="why" placeholder="e.g. It is the standard dataset everyone compares on."></textarea>
+   <label for="opening">Where do you think the paper is weak? (optional)</label><textarea id="opening" placeholder="e.g. Their train/test split may share near-identical proteins."></textarea>`,
+   after: () => { bind("goal", S, "goal"); bind("why", S, "why"); bind("opening", S, "opening"); },
+   ready: () => S.goal.trim().length > 15, need: "Please describe in a sentence or two what you want improved." },
+ // 5 ------------------------------------------------------------------ score
+ { title: "Score", html: () => `
+   <h2>How is success measured?</h2>
+   <label for="metric">The score the paper reports</label>
+   <select id="metric">${METRICS.map(m => `<option>${m}</option>`).join("")}<option value="other">Something else…</option></select>
+   <div id="other" style="display:none"><label for="cm">Name of the score</label><input id="cm" type="text">
+     <label for="cd">Is a higher or lower value better?</label><select id="cd"><option value="max">Higher is better</option><option value="min">Lower is better</option></select></div>
+   <label for="ds">Dataset names (optional)</label><p class="hint">If the paper reports on several datasets, list them separated by commas. Otherwise leave blank.</p>
+   <input id="ds" type="text" placeholder="e.g. TestSetA, TestSetB">
+   <label>The paper's published score — the number to beat</label><p class="hint">Copy it from the paper's results table.</p>
+   <div id="pubs"></div>
+   <label for="gm">A score that must not get worse (optional)</label><p class="hint">Bioto will reject any idea that improves the main score by hurting this one.</p>
+   <select id="gm"><option value="none">None</option>${METRICS.map(m => `<option>${m}</option>`).join("")}</select>
+   <details><summary>Advanced (defaults are sensible)</summary>
+     <label for="id">Treat test proteins as too similar to training when they share more than this % sequence identity</label>
+     <input id="id" type="number" min="10" max="100"><p class="hint">30 is the usual choice. Lower is stricter.</p>
+     <label for="cost">How much slower may the improved method be?</label>
+     <select id="cost"><option value="1">Not at all</option><option value="2">Up to 2×</option><option value="3">Up to 3×</option></select></details>`,
+   after: () => {
+     const m = $("#metric"); m.value = S.metric; const sync = () => { S.metric = m.value; $("#other").style.display = m.value === "other" ? "block" : "none"; };
+     m.onchange = sync; sync(); bind("cm", S, "custom_metric"); $("#cd").value = S.custom_direction; $("#cd").onchange = e => S.custom_direction = e.target.value;
+     const pubs = () => { $("#pubs").innerHTML = names().map((n, i) => `<div class="pub"><label for="p${i}" style="margin:0;font-weight:400">${esc(n)}</label><input id="p${i}" type="number" step="any" value="${esc(S.published[n] ?? "")}"></div>`).join("");
+       names().forEach((n, i) => $("#p"+i).oninput = e => S.published[n] = e.target.value); };
+     bind("ds", S, "datasets"); $("#ds").oninput = e => { S.datasets = e.target.value; pubs(); }; pubs();
+     $("#gm").value = S.guard_metric; $("#gm").onchange = e => S.guard_metric = e.target.value;
+     bind("id", S, "identity"); $("#cost").value = S.cost; $("#cost").onchange = e => S.cost = e.target.value; },
+   ready: () => names().some(n => String(S.published[n] ?? "").trim() !== ""), need: "Please enter the paper's published score." },
+ // 6 ------------------------------------------------------------------ review + save
+ { title: "Save", html: () => `
+   <h2>Check and save</h2>
+   <div class="item"><div><b>Paper</b><small>${esc(lastDoi?.title || S.doi)}</small></div></div>
+   <div class="item"><div><b>Goal</b><small>${esc(S.goal.slice(0, 160))}${S.goal.length > 160 ? "…" : ""}</small></div></div>
+   <div class="item"><div><b>Score to improve</b><small>${esc(S.metric === "other" ? S.custom_metric : S.metric)} — beat ${names().map(n => esc(n) + " " + esc(S.published[n] ?? "?")).join(", ")}</small></div></div>
+   <div class="item"><div><b>Experiments run on</b><small>${P.gpu ? "this computer's graphics card" : "Kaggle's free GPU"}</small></div></div>
+   <div id="out"></div>
+   <div class="nav" style="margin-top:14px"><button id="save" class="primary" type="button">Save my setup</button></div>`,
+   after: () => { $("#save").onclick = async () => { $("#save").disabled = true;
+     const r = await api("/api/save", {...S, published: S.published});
+     if (!r.ok) { $("#out").innerHTML = `<div class="msg bad">${esc(r.error)}</div>`; $("#save").disabled = false; return; }
+     $("#card").innerHTML = `<h2>All set ✔</h2><p>Saved: ${r.written.map(w => `<code>${esc(w)}</code>`).join(", ")}. Earlier versions were kept as backup copies.</p>
+       <p><b>Next, back in your terminal:</b></p>
+       <p><code>./bioto check</code> &nbsp;— confirms everything is ready<br><code>./bioto run --steps 5</code> &nbsp;— a first short run you can watch<br>
+       <code>./bioto serve</code> &nbsp;— a live progress page</p>
+       <button id="chk" type="button">Run the readiness check now</button><pre id="chkout" style="display:none"></pre>`;
+     $("#chk").onclick = async () => { $("#chk").disabled = true; $("#chk").textContent = "Checking…"; const c = await api("/api/check", {});
+       $("#chkout").style.display = "block"; $("#chkout").textContent = c.text; $("#chk").textContent = c.ok ? "Everything is ready ✔" : "Some items still need attention (see above)"; }; } },
+   noNext: true }
+];
+
+function render() {
+  $("#bar").innerHTML = steps.map((_, i) => `<span class="${i <= step ? "on" : ""}"></span>`).join("");
+  const s = steps[step];
+  $("#card").innerHTML = `<div style="color:var(--muted);font-size:15px">Step ${step + 1} of ${steps.length}</div>${s.html()}
+    ${s.noNext ? `<div class="nav"><button id="back" type="button">Back</button><span></span></div>` :
+      `<div id="need"></div><div class="nav"><button id="back" type="button" ${step ? "" : "disabled"}>Back</button><button id="next" class="primary" type="button">Continue</button></div>`}`;
+  s.after && s.after();
+  $("#back").onclick = () => { step--; render(); window.scrollTo(0, 0); };
+  if ($("#next")) $("#next").onclick = () => { if (s.ready && !s.ready()) { $("#need").innerHTML = `<div class="msg bad">${esc(s.need || "Please complete this step.")}</div>`; return; } step++; render(); window.scrollTo(0, 0); };
+}
+api("/api/probe").then(p => { P = p; render(); }).catch(() => $("#card").innerHTML = `<div class="msg bad">Lost contact with the setup program. Please run <code>./bioto setup</code> again.</div>`);
+</script>
+</body></html>

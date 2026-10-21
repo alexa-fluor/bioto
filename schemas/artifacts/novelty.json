@@ -1,0 +1,88 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "idea_id",
+  "score",
+  "verdict",
+  "disconfirming_queries",
+  "overlap",
+  "nearest",
+  "obviousness",
+  "reasoning"
+ ],
+ "properties": {
+  "idea_id": {
+   "type": "string"
+  },
+  "score": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1
+  },
+  "nearest": {
+   "type": "array",
+   "maxItems": 5,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "paper",
+     "overlap",
+     "difference"
+    ],
+    "properties": {
+     "paper": {
+      "type": "string"
+     },
+     "overlap": {
+      "type": "string"
+     },
+     "difference": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "obviousness": {
+   "enum": [
+    "trivial_combination",
+    "routine_extension",
+    "non_obvious_step",
+    "surprising"
+   ]
+  },
+  "closest_blind_candidate": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "reasoning": {
+   "type": "string"
+  },
+  "verdict": {
+   "enum": [
+    "accept",
+    "refine",
+    "discard"
+   ]
+  },
+  "disconfirming_queries": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   },
+   "minItems": 1,
+   "maxItems": 6,
+   "description": "mechanism+target-problem queries actually run"
+  },
+  "overlap": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "description": "prior art that overlaps and how (null only for accept with no meaningful overlap)"
+  }
+ }
+}

@@ -1,0 +1,30 @@
+{
+  "_comment": "Copy to problem.json at Stage 0 and fill it in yourself. The orchestrator cannot edit it. Metric keys may be 'dataset/metric' (holistic benchmark, ScientistTwo 3.2).",
+  "target_paper_doi": null,
+  "codebase": "inputs/code/",
+  "dataset": {"source": null, "path": "data/", "n_items": null},
+  "benchmark": {"datasets": ["familyA", "familyB"], "metrics": ["spearman", "rmse"]},
+  "primary_metric": "spearman",
+  "direction": "max",
+  "metric_directions": {"spearman": "max", "rmse": "min"},
+  "guard_metrics": {"rmse": 0.02},
+  "guard_directions": {"rmse": "min"},
+  "min_seeds": 3,
+  "_comment_novelty": "Stage 3.1c Novelty Checker: a seed idea scoring below this novelty score can never be accepted (it is refined or discarded). Default 0.4 if absent.",
+  "novelty_accept": 0.4,
+  "noise_rule": "mean_gt_std",
+  "tie_tolerance": 0.0,
+  "published_sota": {
+    "_comment": "the target paper's own numbers, per dataset/metric, with the table they come from - the full-set critic compares against these",
+    "familyA/spearman": null, "familyB/spearman": null
+  },
+  "published_source": "Table N",
+  "split": {
+    "criterion": "sequence identity (MMseqs2)",
+    "min_id": 0.3,
+    "reason": "<why this threshold is the right leakage criterion for this task>",
+    "published_split_leakage_check": null
+  },
+  "acceptable_tradeoffs": "<e.g. 2x inference cost acceptable for +0.02 Spearman; no extra data sources>",
+  "compute": {"local_gpu_gb": 5.5, "kaggle_gpu_gb": 16, "kaggle_hours_per_week": 30}
+}

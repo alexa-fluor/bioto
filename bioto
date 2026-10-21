@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# `./bioto` - works straight from a checkout, with no install step.
+# After `pip install -e .` the same command is on your PATH as `bioto`.
+# Both routes end up in bioto_cli.py, through the interpreter scripts/_env.sh resolves.
+set -uo pipefail
+cd "$(dirname "$0")"
+source scripts/_env.sh
+exec "$BIOTO_PY" bioto_cli.py "$@"

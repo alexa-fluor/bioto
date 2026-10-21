@@ -1,0 +1,6 @@
+{"type":"object","additionalProperties":false,"required":["weaknesses","score","missing_experiments"],
+ "properties":{"weaknesses":{"type":"array","items":{"type":"object","additionalProperties":false,
+   "required":["issue","severity","evidence_needed"],
+   "properties":{"issue":{"type":"string"},"severity":{"enum":["fatal","major","minor"]},"evidence_needed":{"type":"string"}}}},
+  "missing_experiments":{"type":"array","items":{"type":"string"}},
+  "score":{"type":"integer","minimum":1,"maximum":10}}}

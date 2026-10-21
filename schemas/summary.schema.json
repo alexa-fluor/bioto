@@ -1,0 +1,13 @@
+{
+  "type": "object", "additionalProperties": false,
+  "required": ["idea_id", "what_changed", "metrics", "outcome", "failure_reason", "diagnostics"],
+  "properties": {
+    "idea_id":        {"type": "string"},
+    "what_changed":   {"type": "string", "description": "<=2 sentences"},
+    "metrics":        {"type": "string", "description": "copied from compare_results output, not from logs"},
+    "outcome":        {"enum": ["ran_ok", "crashed", "diverged", "oom", "timeout", "spec_violation"]},
+    "failure_reason": {"type": ["string", "null"]},
+    "diagnostics":    {"type": "array", "items": {"type": "string"}, "maxItems": 5,
+                       "description": "observations from the log a future idea could use, e.g. 'val loss plateaus by epoch 3'"}
+  }
+}

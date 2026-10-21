@@ -1,0 +1,5 @@
+{"type":"object","additionalProperties":false,"required":["tasks"],
+ "properties":{"tasks":{"type":"array","maxItems":4,"items":{"type":"object","additionalProperties":false,
+   "required":["id","weakness","experiment","decision_rule","fits_3050"],
+   "properties":{"id":{"type":"string"},"weakness":{"type":"string"},"experiment":{"type":"string"},
+    "decision_rule":{"type":"string","description":"what result would concede the point"},"fits_3050":{"type":"boolean"}}}}}}

@@ -1,0 +1,30 @@
+{
+  "project": "unnamed-project",
+  "current_stage": "0-setup",
+  "run_status": "running",
+  "updated": null,
+  "next_action": {
+    "type": "problem_check",
+    "spec": "Stage 0 item 1: confirm config/problem.json exists and is complete (benchmark grid, metric directions, published numbers per dataset/metric, split rule, guard metrics). If it is missing or incomplete, open the human gate 'define_problem'."
+  },
+  "budgets": {
+    "limitation_rounds": { "used": 0, "max": 16 },
+    "seed_generations": { "used": 0, "max": 25 },
+    "evolution_rounds": { "used": 0, "max": 4 },
+    "successes": { "used": 0, "target": 4 },
+    "engineering_rounds": { "used": 0, "max": 2 },
+    "ablation_refinement": { "used": 0, "max": 1 },
+    "review_rounds": { "used": 0, "max": 1 },
+    "meta_refinement": { "used": 0, "max": 1 },
+    "discovery_per_round": { "used": 0, "max": 150 }
+  },
+  "ideas": [],
+  "traces": [],
+  "claims": [],
+  "ingested": [],
+  "best": { "idea_id": null, "metrics": null, "code_path": null },
+  "pending_human": null,
+  "log": [],
+  "activity": { "actor": "idle", "what": "not started", "target": null, "since": null },
+  "jobs": []
+}

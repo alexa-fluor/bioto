@@ -1,60 +1,139 @@
-# Team IISc-Bengaluru 2026 Software
+# Bioto — an autonomous research assistant for computational biology
 
-If your team competes in the [**Software & AI** village](https://villages.igem.org) or wants to
-apply for the [**Best Software** award](https://competition.igem.org/judging/awards/special), you **MUST** host all the
-source code of your team's software tool in this repository, `main` branch. By the **Wiki Freeze**, a
-[release](https://docs.gitlab.com/ee/user/project/releases/) will be automatically created as the judging artifact of
-this software tool. You will be able to keep working on your software after the Grand Jamboree.
+**New here and not a programmer? Start with [`docs/QUICKSTART.md`](docs/QUICKSTART.md).**
+iGEM judges: criteria map in [`docs/IGEM_SOFTWARE.md`](docs/IGEM_SOFTWARE.md). Licence: MIT.
 
-See the [Software Project](https://teams.igem.org/go/deliverables/software) page for the full requirements (including the
-open-source license requirement; note that **Software & AI** village teams are not eligible for the Best Software award).
+In plain words: give Bioto a published paper, its code and its benchmark. It finds the method's
+weak points, tests new ideas, checks that any gain is real (no train/test leakage, no lucky seed),
+and writes a short report where every claim is backed by a verified quote. It asks you before any
+important decision.
 
-> If your team does not have any software tool, you can totally ignore this repository. If left unchanged, this
-repository will be automatically deleted by the end of the season.
+## Who it is for, and why it is not "just an LLM wrapper"
 
-> **Using an AI assistant (e.g. Claude Code)?** Please read [.claude/RESPONSIBLE_AI_USE.md](.claude/RESPONSIBLE_AI_USE.md) first. You remain fully responsible for everything you commit: don't misrepresent what your tool does, never commit secrets, and review every change.
+For researchers who want to improve a published computational-biology method (our worked target:
+protein stability / mutation-effect models) and need results they can trust. The language models
+only propose and write; the biology-specific safeguards are deterministic code, not prompts:
+homology-aware splits and a leakage audit (MMseqs2), a seed-noise-aware result gate, a locked
+evaluation protocol, verbatim-quote verification of every claim, and a biosafety stop for
+pathogen-enhancement or toxin topics. Standards support: SBOL3, GenBank/EMBL/FASTA, iGEM RFC tools.
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might
-be unfamiliar with (for example your team wiki). A list of Features or a Background subsection can also be added here.
-If there are alternatives to your project, this is a good place to list differentiating factors.
+## Reproduce the main results
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew.
-However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing
-specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a
-specific context like a particular programming language version or operating system or has dependencies that have to be
-installed manually, also add a Requirements subsection.
+```bash
+pip install -r requirements.txt          # pinned dependencies
+python -m pytest -q                      # 7 offline smoke tests, no model or GPU needed
+./bioto check                            # environment readiness report
+python scripts/build_calibration.py      # rebuild the 375-pair claim-judge calibration set
+python scripts/calibrate.py run --judge codex   # reproduces supported precision 1.00 (55/55), recall 0.367
+python scripts/leakage_split.py --help   # leakage audit used to measure 65.6% on SKEMPI v2
+```
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of
-usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably
-include in the README.
+Larger datasets and model weights are not stored in this repo (size limit); they are downloaded by
+script (`SETUP.md`) and archived on Zenodo: *DOI to be added*.
 
-## Data and large files
-Keep this repository for **source code**. For datasets, machine-learning model weights, large media, and other heavy
-artifacts, use [Zenodo](https://teams.igem.org/go/deliverables/software/zenodo) — it gives each upload a citable DOI and
-is the recommended long-term archive for iGEM teams. Reference your Zenodo records from this README so judges and future
-teams can find them.
+## AI disclosure
+
+No model was trained or fine-tuned by us. Models used (via their providers' APIs/CLIs):
+
+| Model | Role |
+|---|---|
+| Claude Opus 5 / Opus 5.5 (Claude Code) | orchestration and every irreversible judgement; `config/models.json` maps each step |
+| Codex CLI | writes code, reads papers, judges claims |
+| Claude Sonnet 5.5 | literature-aware reviewer (ScholarPeer) |
+| Gemini Flash | retrospective test only |
+| DeBERTa-v3-large NLI (local, Hugging Face), ESM-2 650M (local) | optional claim judge and protein embeddings |
+
+**Evaluation:** the claim judge is calibrated on 375 SciFact (expert-labelled biomedical) pairs;
+other components were validated against planted-answer fixtures (`tests/fixtures`, `WORKFLOW.md` §12).
+**Known limitations:** claim-judge recall is low by design (0.367); the pipeline has not yet run
+end to end; outputs are research suggestions that need expert review; failures are in
+`docs/WHAT_DIDNT_WORK.md`.
+
+## Technical summary — ScientistTwo, adapted for biology
+
+An autonomous research agent that takes a published biology/ML paper with its code and
+benchmark, finds the method's limitations, generates and tests new mechanisms, ablates the
+winner, and writes a ~3-page technical report with every claim verified against its source.
+
+Methodology: **ScientistTwo** (Nam et al., arXiv:2609.19644), followed stage by stage.
+Additions: biology rigor (homology-aware splits, encrypted test set, claim verification),
+**iBioGenie**'s dynamic tool action space, **IdeaScientist**'s non-obviousness check and
+structure index, and **ScholarPeer**'s literature-aware reviewer.
+Deliberate cuts: no manuscript drafting (a report instead), one review round.
+
+## Install
+
+```bash
+./install.sh            # environment + dependencies, venv or micromamba
+./bioto setup           # guided form in your browser: no config files to edit by hand
+./bioto check           # offline, read-only: is this machine ready?
+./bioto run --steps 5   # first run
+```
+
+One command fronts the whole pipeline — `./bioto help` lists it; `./bioto status` says where a
+run is in English; `./bioto gate` shows what it is blocked on and how to answer.
+
+Linux or macOS, **with or without a GPU** — no CUDA card means experiments route to Kaggle's free
+16 GB automatically (`python scripts/compute.py resolve` tells you which backend you got and why).
+Full instructions, extras and troubleshooting: **`SETUP.md`**.
+
+| Read | For |
+|---|---|
+| `SETUP.md` | install, compute backends, running it, troubleshooting |
+| `docs/ARCHITECTURE.md` | how the pieces fit — diagrams of the control plane, research loop, evidence path and action space, and how to extend each |
+| `PIPELINE.md` | the methodology — every agent, model, budget and modification, with reasons (§12: fidelity audit) |
+| `WORKFLOW.md` | how it runs — driver, Codex, permissions, dashboard, usage design, test status |
+| `CLAUDE.md` | the rules every orchestrator step loads |
+| `docs/stages/` | one contract per stage |
+| `docs/DEMO.md` | run the ready-made demo on a new machine in five commands |
+| `docs/diagrams/` | the five architecture figures (SVG + PNG) and the script that draws them |
+| `dashboard.html` | live view (`./serve.sh`) |
+
+**Models:** Opus 5 (`claude-opus-5`) via Claude Code for the orchestrator and every irreversible
+judgment · Codex CLI (Luna) for code, reading and claim judging · Sonnet 5.5 for the ScholarPeer
+reviewer only · Gemini Flash (free) for the retrospective test only.
+**Compute:** any CUDA GPU, or Kaggle (16 GB, ~30 GPU-h/week, free), chosen per machine in
+`config/compute.json`. **Cost:** Claude Pro + ChatGPT plan; every other service used is free-tier.
+
+## Status
+
+**Validated component by component** (`WORKFLOW.md` §12); **not yet run end to end.** Stated
+plainly because it is what a reader needs to know:
+
+| Component | Evidence |
+|---|---|
+| Claim judge (Stage V) | calibrated on 375 expert-labelled SciFact pairs: supported precision **1.00** (55/55), Wilson 95% lower bound 0.935, recall 0.367 (low by design) |
+| Verbatim span check | real paper spans; a fabricated quote is struck before the judge runs |
+| Leakage audit | MMseqs2; recovered 20 planted families, caught a planted leak. On the first real benchmark it measured **65.6%** of held-out chains sharing ≥60% identity with training — i.e. the standard published split is leaky |
+| Deterministic gate | `compare_results.py` on synthetic win / seed-noise / guard-regression cases, re-checked by `selftest.py` on every run |
+| Protocol lock | detected a gamed evaluator |
+| Reference check | detected "real DOI, wrong paper" |
+| Ingestion | real papers via arXiv LaTeX, Europe PMC XML, Crossref, Wiley TDM; two extractors cross-validated |
+| ScholarPeer reviewer | real reduced run (k=1, N_QA=4): 12 calls, ~4 min |
+| Tool registry | 7 tools, each registered only after its known-answer fixture passed |
+| **Not yet** | `driver.sh` end to end · a `max_call.sh` verdict · the novelty loop live |
+
+The first real target problem (an oligomer-stability model on SKEMPI v2) is mid-Stage-0: the
+baseline has **not** reproduced yet. That run's workspace is not part of this repo — see
+`inputs/README.md` for how to point the pipeline at your own problem.
+
+To run it on yours: `SETUP.md` §3–4. All 30 prompts are final (no DRAFT gates remain).
 
 ## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started.
-Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps
-explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce
-the likelihood that the changes inadvertently break something. Having instructions for running tests is especially
-helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+Issues and merge requests are welcome. Before changing anything, run `python -m pytest -q` (offline, no model
+needed) and `./bioto check`. Prompts, schemas and configuration are part of the method: see
+`docs/ARCHITECTURE.md` section 7 for what is safe to change and the two invariants to preserve (numbers never
+pass through a language model; no claim without a verbatim span a different model family marked supported).
 
 ## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+Built by the iGEM IISc Bengaluru 2026 team. The method follows ScientistTwo (Nam et al.), iBioGenie, IdeaScientist
+and ScholarPeer; full references are on the team wiki's Software page and in `docs/ARCHITECTURE.md`. Code and
+prompts were written with AI assistance (Claude Code and Codex CLI) and reviewed by the team; see the AI
+disclosure above and `.claude/RESPONSIBLE_AI_USE.md`.
+
+## Data and large files
+This repository holds source code only. Datasets, model weights and large outputs are not committed; they are
+downloaded by script (`SETUP.md`) or archived on Zenodo (record to be added here).
 
 ## License
-This repository is licensed under the [Apache License 2.0](LICENSE) — a permissive
-open-source license recommended for software (Creative Commons licenses are *not*
-intended for source code). You are free to use, modify, and distribute this software,
-provided you keep the license and attribution notices. If you prefer different terms
-for your own tool, you may replace this license, but it must remain an
-[OSI-approved open-source license](https://opensource.org/licenses).
+MIT (see `LICENSE`), an OSI-approved open-source licence. Text and images on the team wiki are CC BY 4.0.

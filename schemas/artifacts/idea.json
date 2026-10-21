@@ -1,0 +1,169 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "id",
+  "title",
+  "statement",
+  "addresses",
+  "components",
+  "source_inspiration",
+  "mapping",
+  "why_it_could_work",
+  "key_assumption",
+  "closest_prior",
+  "main_risk",
+  "falsifiable_predictions",
+  "training_level_changes",
+  "compute_estimate",
+  "claims"
+ ],
+ "properties": {
+  "id": {
+   "type": "string"
+  },
+  "title": {
+   "type": "string"
+  },
+  "statement": {
+   "type": "string",
+   "description": "the mechanism, precisely, 2-4 sentences"
+  },
+  "addresses": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "pattern": "^L[0-9]+$"
+   },
+   "minItems": 1
+  },
+  "components": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "name",
+     "addresses",
+     "what",
+     "flag"
+    ],
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "addresses": {
+      "type": "string"
+     },
+     "what": {
+      "type": "string"
+     },
+     "flag": {
+      "type": "string",
+      "description": "config flag that switches it off"
+     }
+    }
+   }
+  },
+  "source_inspiration": {
+   "type": [
+    "object",
+    "null"
+   ],
+   "additionalProperties": false,
+   "required": [
+    "paper",
+    "mechanism",
+    "field",
+    "novelty_type"
+   ],
+   "properties": {
+    "paper": {
+     "type": "string"
+    },
+    "mechanism": {
+     "type": "string"
+    },
+    "field": {
+     "type": "string"
+    },
+    "novelty_type": {
+     "enum": [
+      "new_topic",
+      "recombination_of_distant_concepts",
+      "reinforcing_weak_connection"
+     ]
+    }
+   }
+  },
+  "mapping": {
+   "type": "string",
+   "description": "what plays the role of what in the target problem"
+  },
+  "why_it_could_work": {
+   "type": "string"
+  },
+  "key_assumption": {
+   "type": "string"
+  },
+  "closest_prior": {
+   "type": "string",
+   "description": "closest in-domain work and the specific difference"
+  },
+  "main_risk": {
+   "type": "string"
+  },
+  "falsifiable_predictions": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "prediction",
+     "kill_condition"
+    ],
+    "properties": {
+     "prediction": {
+      "type": "string"
+     },
+     "kill_condition": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "training_level_changes": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   },
+   "description": "must be empty unless intrinsic to the mechanism"
+  },
+  "compute_estimate": {
+   "type": "string",
+   "description": "VRAM + time on RTX 3050 / Kaggle"
+  },
+  "claims": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   },
+   "description": "claim ids registered with state.py"
+  },
+  "revision": {
+   "type": "integer",
+   "minimum": 0,
+   "maximum": 2,
+   "default": 0,
+   "description": "0 = original; refine of an overlapped idea = parent's revision + 1 (max 2 per lineage)"
+  },
+  "parent": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "description": "id of the overlapped idea this one refines; null otherwise"
+  }
+ }
+}

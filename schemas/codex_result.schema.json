@@ -1,0 +1,11 @@
+{
+  "type": "object", "additionalProperties": false,
+  "required": ["status", "results_path", "command", "what_changed", "failure_reason"],
+  "properties": {
+    "status":        {"enum": ["ok", "failed", "infeasible", "ready_to_launch"]},
+    "results_path":  {"type": ["string", "null"]},
+    "command":       {"type": ["string", "null"]},
+    "what_changed":  {"type": "string", "description": "<=3 sentences, code-level"},
+    "failure_reason":{"type": ["string", "null"]}
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "_comment": "Binds EVERY Claude Code session in this project, including an interactive one (WORKFLOW.md 8). It protects the things no agent should ever touch, whoever is driving. The autonomous orchestrator is bound additionally and more tightly by config/orchestrator.settings.json, which driver.sh and max_call.sh pass with --settings.",
+  "permissions": {
+    "deny": [
+      "Read(~/holdout/**)",
+      "Read(./.env)",
+      "Read(./keys.env)",
+      "Read(~/.config/research-pipeline/**)",
+      "Read(~/.kaggle/**)",
+      "Bash(python scripts/holdout.py*)",
+      "Bash(*/holdout.py*)",
+      "Bash(rm -rf*)",
+      "Bash(rm *traces*)",
+      "Bash(git push*)"
+    ],
+    "_comment_deny": "holdout: test labels live outside the workspace behind a passphrase no agent sees (PIPELINE.md 7b); an agent that can run holdout.py can ask for that passphrase. .env/keys.env: an agent never needs a credential's value - the scripts read them from the environment. traces/: the Idea Evolver reads every trace, Good and Bad, and the failure log is a deliverable, so a deletion is unrecoverable research loss. git push: publishing is the researcher's decision."
+  }
+}

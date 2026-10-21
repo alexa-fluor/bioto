@@ -1,0 +1,5 @@
+{"type":"object","additionalProperties":false,"required":["candidates"],
+ "properties":{"candidates":{"type":"array","maxItems":3,"items":{"type":"object","additionalProperties":false,
+   "required":["id","central_mechanism","derivation_steps","key_assumption"],
+   "properties":{"id":{"type":"string"},"central_mechanism":{"type":"string"},
+    "derivation_steps":{"type":"array","items":{"type":"string"}},"key_assumption":{"type":"string"}}}}}}

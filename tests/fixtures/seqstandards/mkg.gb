@@ -1,0 +1,23 @@
+LOCUS       MKG_TEST                  12 bp    DNA     linear   SYN 01-JAN-2026
+DEFINITION  Minimal known-answer record: a single 12 nt ORF encoding MKG.
+ACCESSION   MKG_TEST
+VERSION     MKG_TEST.1
+KEYWORDS    known-answer fixture.
+SOURCE      synthetic construct
+  ORGANISM  synthetic construct
+            other sequences; artificial sequences.
+COMMENT     Fixture for tools/adapters/seqstandards.py --validate. The answer is checkable by
+            hand against the standard genetic code: ATG=M, AAA=K, GGT=G, TAA=stop. Any parser
+            bug in feature coordinates, strand, or translation changes one of those facts.
+FEATURES             Location/Qualifiers
+     source          1..12
+                     /organism="synthetic construct"
+                     /mol_type="other DNA"
+     CDS             1..12
+                     /codon_start=1
+                     /transl_table=11
+                     /product="MKG test peptide"
+                     /translation="MKG"
+ORIGIN
+        1 atgaaaggtt aa
+//

@@ -1,0 +1,2 @@
+{"type":"object","additionalProperties":false,"required":["violation","findings"],
+ "properties":{"violation":{"type":"boolean"},"findings":{"type":"array","items":{"type":"string"},"description":"file:line evidence"}}}

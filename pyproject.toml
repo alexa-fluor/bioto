@@ -1,0 +1,69 @@
+[project]
+name = "bioto"
+version = "0.2.0"
+description = "Autonomous biology research pipeline: literature mining, hypothesis generation, experiment execution and verified reporting"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+keywords = ["synthetic-biology", "research-automation", "igem", "protein-engineering", "llm-agents"]
+
+# Core: orchestration, state, literature retrieval, claim verification, schemas.
+# Deliberately free of torch - a Kaggle-only or literature-only machine is a supported
+# configuration (config/compute.json), and torch is ~2.5 GB nobody should install by accident.
+dependencies = [
+    "requests>=2.31",
+    "python-dotenv>=1.0",
+    "jsonschema>=4.20",
+    "pandas>=2.0",
+    "numpy>=1.24",
+    "lxml>=5.0",
+    "feedparser>=6.0",
+    "biopython>=1.83",
+]
+
+[project.optional-dependencies]
+# Local model inference: the NLI claim judge, the structure-index embedder, experiments.
+ml = [
+    "torch>=2.2",
+    "transformers>=4.40",
+    "sentencepiece>=0.2",
+    "huggingface-hub>=0.23",
+    "scipy>=1.11",
+]
+# Full-text extraction. docling pulls layout models on first use (into cache/hf).
+extract = [
+    "docling>=2.0",
+    "pymupdf>=1.24",
+    "pdfplumber>=0.11",
+]
+# Experiments on Kaggle's 16 GB GPU when they do not fit locally.
+kaggle = ["kaggle>=1.6"]
+# Experiments on a Colab runtime, via Google's own CLI. Linux and macOS only.
+colab = ["google-colab-cli>=0.7.4"]
+# Institutional full-text access through an authenticated browser session.
+browser = ["playwright>=1.44"]
+# Synthetic-biology interchange formats (SBOL3, GenBank/EMBL via biopython).
+standards = ["sbol3>=1.1"]
+# Structure-index vault download.
+vault = ["zstandard>=0.22"]
+
+all = [
+    "bioto[ml,extract,kaggle,colab,browser,standards,vault]",
+]
+
+[project.scripts]
+bioto = "bioto_cli:main"
+
+[project.urls]
+Homepage = "https://2026.igem.wiki"
+
+# The pipeline runs as scripts from a checkout (`./driver.sh`, `python scripts/<x>.py`), not as
+# an installed library: every path is resolved relative to the project root, and the workspace
+# (state/, cache/, runs/) is the unit of reproducibility. This file exists so dependencies are
+# declarable and installable in one command, not to turn the repo into an importable package.
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+py-modules = ["bioto_cli"]

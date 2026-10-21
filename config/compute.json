@@ -1,0 +1,34 @@
+{
+  "_comment": "WHERE experiments run on THIS machine. Deliberately separate from problem.json: that file describes the research problem and is hash-locked by protocol_lock.py, while this one describes hardware and differs per person. Safe to edit at any time; nothing here can change a result, only where it is computed.",
+
+  "backend": "auto",
+  "_comment_backend": "auto | local_gpu | kaggle | colab | cpu. 'auto' resolves to local_gpu when torch sees CUDA, else kaggle when Kaggle credentials exist, else colab when Google's Colab CLI is installed and signed in, else cpu. Pin it explicitly to stop the pipeline silently changing where it runs. Kaggle and Colab can both be configured and run CONCURRENTLY: 'auto' names one for unattended steps, and the other stays available through its own launcher.",
+
+  "local": {
+    "gpu_gb": null,
+    "_comment_gpu_gb": "usable VRAM budget in GB; null = detect and use ~90% of the card. Ideas needing more than this are 'infeasible' locally and go to kaggle or BACKLOG.md.",
+    "allow_cpu_fallback": false,
+    "_comment_cpu": "false on purpose: a silent CPU fallback turns a 2-hour run into a 2-week one and looks like a hang, not an error."
+  },
+
+  "kaggle": {
+    "gpu": "t4",
+    "gpu_gb": 16,
+    "hours_per_week": 30,
+    "max_hours_per_job": 6,
+    "_comment": "Kaggle is ADDITIONAL throughput, not speed: a T4 (~8.1 TFLOPS fp32) is not faster than a mid-range local card, but it has 16 GB and runs concurrently. The API has no cancel call, so submit small checkpointed units and always with max_hours (never above 8; Kaggle's own cap is 12)."
+  },
+
+  "colab": {
+    "gpu": "T4",
+    "gpu_gb": 16,
+    "high_mem": false,
+    "max_hours_per_job": 6,
+    "_comment": "Google's own CLI (pip install google-colab-cli) provisions a runtime, runs the script, returns its outputs and releases the VM. gpu is one of T4, L4, G4, A100, H100 - an unrecognised value silently falls back to A100 in the CLI and then usually fails. Accelerators are TIER-GATED: a GPU runtime needs Colab Pro or Pro+ with compute units remaining, and a 400 at allocation means no entitlement. Sign in once with `python scripts/colab_run.py auth`; the flow is interactive and cannot be automated. high_mem also requires Pro or Pro+.",
+    "_comment_billing": "An idle session keeps consuming compute units, so every job stops its VM in a finally block. `python scripts/colab_run.py quota` lists anything still holding one."
+  },
+
+  "cpu": {
+    "_comment": "A machine with no GPU and no Kaggle account can still run everything that does not train: ingestion, discovery, the structure index, claim verification, ideation, review. Launch steps refuse with a named reason instead of starting work that cannot finish."
+  }
+}

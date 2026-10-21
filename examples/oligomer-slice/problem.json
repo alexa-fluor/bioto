@@ -1,0 +1,101 @@
+{
+  "_comment": "Written 2026-10-12 for the oligomer-stability run. Research problem: SPURS (Li & Luo, Nat Commun 2025, doi:10.1038/s41467-025-67609-4, monomer ddG, single-chain inputs only) has no multi-chain counterpart. Target task = predicting the effect of mutations on OLIGOMER / complex stability. Primary benchmark = SKEMPI v2 binding ddG, because it is the only large standard benchmark for mutations in multi-chain proteins with published SOTA and public code; curated monomer sets (FireProt, S2648) explicitly delete oligomers.",
+  "_comment_numbers": "Every published number below was transcribed from the extracted table CSV (cache/2508.10629/tables/table_00.csv, lines 17-27), not from any model's prose.",
+  "target_paper_doi": "10.48550/arXiv.2410.09543",
+  "_comment_target": "BA-DDG (ICLR 2025 Spotlight), inputs/code/BA-DDG. Chosen as the reproduction target because it is the STRONGEST SOTA WITH PUBLIC CODE and feasible compute (ProteinMPNN-based). The overall SOTA, EBM-DDG (per-structure Pearson 0.5681), released no code and trains an ESM-2 3B-initialised energy model on an A100 80GB - it is the published bar to beat, not a reproduction target.",
+  "codebase": "inputs/code/",
+  "dataset": {
+    "source": "SKEMPI v2 (https://life.bsc.es/pid/skempi2/), downloaded 2026-10-12 via inputs/code/BA-DDG/data/get_skempi_v2.sh",
+    "path": "data/SKEMPI_v2/",
+    "n_items": 7085,
+    "_comment_n": "7085 raw rows in skempi_v2.csv over 345 complexes (data/SKEMPI_v2/PDBs). ProtBFF's filtered working set is 335 complexes / 6631 mutations (inputs/code/ProtBFF/data/SKEMPI2_filtered_final.csv)."
+  },
+  "benchmark": {
+    "datasets": [
+      "skempi_cv",
+      "skempi_mva"
+    ],
+    "metrics": [
+      "per_structure_pearson",
+      "per_structure_spearman",
+      "overall_pearson",
+      "overall_spearman",
+      "rmse",
+      "mae",
+      "auroc"
+    ]
+  },
+  "_comment_datasets": "skempi_cv = the standard 3-fold complex-disjoint CV every published baseline uses (comparability). skempi_mva = ProtBFF's chain-level homology-controlled MVA-60 split, 10 folds, from inputs/code/ProtBFF/data/cross_validation_folds_mva/60_percent/ (honesty). BOTH are always reported; optimisation happens on the clean one.",
+  "primary_metric": "skempi_mva/per_structure_pearson",
+  "direction": "max",
+  "metric_directions": {
+    "per_structure_pearson": "max",
+    "per_structure_spearman": "max",
+    "overall_pearson": "max",
+    "overall_spearman": "max",
+    "rmse": "min",
+    "mae": "min",
+    "auroc": "max"
+  },
+  "guard_metrics": {
+    "rmse": 0.0,
+    "auroc": 0.01
+  },
+  "guard_directions": {
+    "rmse": "min",
+    "auroc": "max"
+  },
+  "_comment_guards": "HARD guard (fullset_critic Q3) = rmse: tolerance 0.0, so ANY RMSE regression rejects an idea. Rationale: ddG is a physical quantity in kcal/mol; a model that improves ranking correlation while predicting worse magnitudes is not a better stability predictor. auroc is allowed 0.01 of slack as a soft guard.",
+  "min_seeds": 3,
+  "novelty_accept": 0.4,
+  "noise_rule": "mean_gt_std",
+  "tie_tolerance": 0.0,
+  "published_sota": {
+    "_comment": "Standard-split (skempi_cv) numbers, EBM-DDG Table 1 'original setting', verbatim from cache/2508.10629/tables/table_00.csv. EBM-DDG is the bar to beat; BA-DDG is the reproduction target. No published numbers are entered for skempi_mva: the MVA split is reported by ProtBFF only, its numbers are not transcribed from a verified table here, so Stage 0's own reproduction establishes the skempi_mva baseline.",
+    "skempi_cv/per_structure_pearson": 0.5681,
+    "skempi_cv/per_structure_spearman": 0.5184,
+    "skempi_cv/overall_pearson": 0.7385,
+    "skempi_cv/overall_spearman": 0.6516,
+    "skempi_cv/rmse": 1.3901,
+    "skempi_cv/mae": 0.9871,
+    "skempi_cv/auroc": 0.7941,
+    "skempi_mva/per_structure_pearson": null,
+    "skempi_mva/per_structure_spearman": null,
+    "skempi_mva/rmse": null
+  },
+  "published_source": "EBM-DDG (arXiv:2508.10629) Table 1, 'original setting' row: EBM-DDG 0.5681/0.5184/0.7385/0.6516/1.3901/0.9871/0.7941. Reproduction target BA-DDG, same table: 0.5453/0.5134/0.7118/0.6346/1.4516/1.0151/0.7726.",
+  "_comment_evaluation": "Averaging rule decided at the Stage 0 item 3 gate (2026-10-12), after measuring the folds. Every mutation is held out exactly once across a split's folds, so metrics are POOLED, never averaged over folds: compute the overall metrics on the pooled held-out predictions, and compute per-structure metrics per complex and then average over complexes, each complex counting once. Fold-averaging is wrong here because MVA groups are indivisible and therefore very unequal (fold sizes 1955, 1149, 456, 439x6, 438x2 mutations), so it would let a 7-complex fold weigh as much as a 109-complex one. Fold 0 is KEPT: it is not an unassigned catch-all but the largest homology group (109 of 335 complexes, 29% of mutations); dropping it would discard the hardest, most antibody-rich part of the benchmark and flatter every result. The per-complex metric code must be reused VERBATIM from BA-DDG's own evaluation for BOTH splits, including its minimum-mutations-per-complex rule, so the only difference between skempi_cv and skempi_mva is the fold assignment.",
+  "evaluation": {
+    "fold_combination": "pool_then_average",
+    "per_structure": "per-complex correlation, averaged over complexes, each complex once",
+    "overall": "computed once on the pooled held-out predictions",
+    "exclude_folds": [],
+    "metric_code_source": "inputs/code/BA-DDG (reused verbatim for both splits)",
+    "seeds_meaning": "min_seeds=3 means 3 independent repetitions of the FULL cross-validation (9 runs for skempi_cv, 30 for skempi_mva), not 3 folds"
+  },
+  "split": {
+    "criterion": "chain-level sequence identity, all-vs-all MMseqs2, ProtBFF MVA grouping: two complexes join a group when a mutated chain in one is >= 60% identical to any chain in the other, and whole groups stay on one side of every fold. NOTE (measured, not assumed): this controls homology on the MUTATED chain only, so homologous partner chains can still straddle folds - skempi_mva is 'homology-controlled', NOT 'homology-disjoint', and must be described that way in every report.",
+    "min_id": 0.6,
+    "reason": "The standard SKEMPI v2 3-fold split is complex-disjoint but NOT homology-disjoint: many 'different' complexes are near-duplicates, so train and test share homologous chains and every published score is inflated. Chain-level grouping is the right criterion here because the label is a mutation effect at an interface, so a homologous chain in training leaks the answer even when the PDB id differs. 60% is ProtBFF's published threshold, which keeps a baseline comparable; the 30% folds in the same directory are kept as a stress test.",
+    "published_split_leakage_check": "LEAKY - confirmed by OUR OWN measurement at the Stage 0 item 3 gate, independently of ProtBFF and arXiv:2404.10457. scripts/leakage_split.py check (MMseqs2 easy-search, -s 7.5, -c 0.8), per held-out fold, unit = one record per (complex, chain); numbers transcribed from state/artifacts/leakage/leakage_report.json: skempi_cv leaks 603/919 = 0.6561 of held-out chains at >=60% identity and 648/919 = 0.7051 at >=30%, with exact 100%-identity cross-boundary duplicates in all 3 folds (e.g. 3SGB_E_I|E ~ 1CT4_E_I|E). skempi_mva leaks 93/886 = 0.1050 at >=60% and 246/886 = 0.2777 at >=30% - about 6x cleaner but NOT leakage-free. BA-DDG's fold rule was verified in inputs/code/BA-DDG/training/skempi.py:58-78 (group by #Pdb, shuffle with seed 3745754758, ceil(n/3) blocks): complex-disjoint and nothing more. Both splits are reported in every table; only skempi_mva is optimised against, and its residual 10.5% leakage is stated wherever its numbers appear."
+  },
+  "acceptable_tradeoffs": "Up to ~3x the baseline's inference cost for a real gain on the clean split. No new experimental data and no extra supervision beyond SKEMPI v2 plus public pretrained weights. Everything must train inside 16 GB (Kaggle) and ideally be debuggable inside 5.5 GB. Pretrained backbones above the 650M class are infeasible for training and may only be used as frozen, precomputed embeddings.",
+  "generalization_tests": {
+    "_comment": "NOT part of the optimisation grid and NOT gated on - reported only, as the honest answer to 'is this really an oligomer stability model?'. Built during Stage 0.",
+    "mva30_stress": {
+      "what": "the same model, scored on ProtBFF's stricter MVA-30 folds (inputs/code/ProtBFF/data/cross_validation_folds_mva/30_percent), where measured chain-level leakage is 0.2777 instead of 0.1050",
+      "why": "MVA-60 still leaks 10.5% at the chain level, so the honest robustness question is how much of a gain survives a tighter homology control. Reported only - NOT part of the optimisation grid and not gated on, because no published baseline exists at that threshold and adding it to the grid would cost 50% more compute per idea.",
+      "status": "report for the final candidate and for the reproduced baseline, at minimum"
+    },
+    "oligomer_dtm": {
+      "what": "ddG / dTm of mutations in genuinely oligomeric (multi-chain) proteins, i.e. assembly stability rather than interface binding",
+      "source": "oligomeric entries of ThermoMutDB / FireProtDB, which the standard monomer benchmarks discard",
+      "status": "to be assembled in Stage 0; no published SOTA exists"
+    }
+  },
+  "compute": {
+    "local_gpu_gb": 5.5,
+    "kaggle_gpu_gb": 16,
+    "kaggle_hours_per_week": 30
+  }
+}

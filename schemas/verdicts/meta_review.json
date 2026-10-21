@@ -1,0 +1,3 @@
+{"type":"object","additionalProperties":false,"required":["verdict","reasoning","refine_instructions"],
+ "properties":{"verdict":{"enum":["Accept","Refine"]},"reasoning":{"type":"string"},
+  "refine_instructions":{"type":["string","null"]}}}

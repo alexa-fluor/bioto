@@ -1,0 +1,37 @@
+{
+  "_comment": "Loaded ONLY by driver.sh / max_call.sh (claude --settings). The autonomous orchestrator must not be able to loosen its own evidence standards, edit the researcher's labels, or touch data. Interactive sessions (you + Claude writing prompts) are not bound by this file.",
+  "permissions": {
+    "_comment_allow": "Granted by the researcher 2026-10-12: the orchestrator could not execute its own experiment script (8 refused variants over two sessions) while the GPU sat idle. Both forms are listed because permission patterns match the whole command string, and the runner needs the PYTORCH_CUDA_ALLOC_CONF prefix. 2026-10-14: scripts/gpu_launch.sh is the sanctioned launch path (env activation, PID file, overwrite guards); it is allowed so GPU launches no longer depend on the exact command-string shape. The run_experiment.py patterns remain only as fallback.",
+    "allow": [
+      "Bash(./scripts/gpu_launch.sh*)",
+      "Bash(scripts/gpu_launch.sh*)",
+      "Bash(python run_experiment.py*)",
+      "Bash(PYTORCH_CUDA_ALLOC_CONF=* python run_experiment.py*)",
+      "Bash(python runs/baseline_ba_ddg/run_experiment.py*)",
+      "Bash(nohup python runs/baseline_ba_ddg/run_experiment.py*)",
+      "Bash(PYTORCH_CUDA_ALLOC_CONF=* python runs/baseline_ba_ddg/run_experiment.py*)",
+      "Bash(nohup PYTORCH_CUDA_ALLOC_CONF=* python runs/baseline_ba_ddg/run_experiment.py*)",
+      "Bash(python scripts/*)",
+      "Bash(python3 scripts/*)",
+      "Bash(scripts/*)",
+      "Bash(./scripts/*)",
+      "Bash(./bioto *)",
+      "Bash(jq *)"
+    ],
+    "deny": [
+      "Edit(inputs/**)",
+      "Edit(data/**)",
+      "Edit(prompts/**)",
+      "Edit(schemas/**)",
+      "Edit(calibration/**)",
+      "Edit(state/nli_calibration.json)",
+      "Edit(config/**)",
+      "Edit(tools/registry.json)",
+      "Edit(scripts/**)",
+      "Bash(rm *traces*)",
+      "Bash(rm -rf *)"
+    ],
+    "defaultMode": "acceptEdits",
+    "_comment_portable": "Added for fresh-machine runs: headless sessions cannot answer permission prompts, so the pipeline's own entry points are allowed explicitly and file edits are accepted (the deny list below still wins for inputs/, data/, prompts/, schemas/, config/, scripts/). The python wrapper on PATH always runs the project interpreter (scripts/_env.sh)."
+  }
+}

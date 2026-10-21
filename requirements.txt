@@ -1,0 +1,16 @@
+# Pinned core dependencies, exactly as tested (Python 3.13, macOS arm64, 2026-10-21).
+# Install:  pip install -r requirements.txt
+# Optional extras (torch, docling, ...) are declared in pyproject.toml; see SETUP.md §5.
+requests==2.34.2
+python-dotenv==1.1.0
+jsonschema==4.26.0
+pandas==3.0.3
+numpy==2.3.5
+lxml==6.1.1
+feedparser==6.0.14
+biopython==1.87
+# tools: sbol3_io registered tool
+sbol3==1.2.0.post0
+scipy==1.17.1
+# tests
+pytest==9.1.1

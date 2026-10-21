@@ -1,0 +1,14 @@
+{
+  "type": "object", "additionalProperties": false,
+  "required": ["judgements"],
+  "properties": {
+    "judgements": {"type": "array", "items": {"type": "object", "additionalProperties": false,
+      "required": ["id", "label", "confidence", "reason"],
+      "properties": {
+        "id": {"type": "string"},
+        "label": {"enum": ["supported", "contradicted", "not_addressed"]},
+        "confidence": {"enum": ["low", "medium", "high"]},
+        "reason": {"type": "string", "description": "<=25 words, citing the decisive words of the premise"}
+      }}}
+  }
+}

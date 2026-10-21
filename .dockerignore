@@ -1,0 +1,17 @@
+# the checkout can reach ~5 GB of workspace; none of it belongs in an image
+cache/
+runs/
+logs/
+state/*
+!state/STATE.template.json
+!state/.gitkeep
+data/
+inputs/*
+!inputs/README.md
+!inputs/STEER.example.md
+.env
+keys.env
+.venv/
+__pycache__/
+*.pdf
+.git

@@ -1,0 +1,2 @@
+{"type":"object","additionalProperties":false,"required":["h_best","reasoning","runner_up"],
+ "properties":{"h_best":{"type":"string"},"runner_up":{"type":["string","null"]},"reasoning":{"type":"string"}}}

@@ -1,0 +1,5 @@
+{"type":"object","additionalProperties":false,"required":["verdict","definition","reasoning","expected_effect_vs_noise"],
+ "properties":{"verdict":{"enum":["subset","no_subset"]},
+  "definition":{"type":["object","null"],"description":"grouping, size, how drawn - null if no_subset"},
+  "expected_effect_vs_noise":{"type":"string","description":"the decisive question: can this subset tell a plausible improvement from seed noise? numbers, not adjectives"},
+  "reasoning":{"type":"string"}}}

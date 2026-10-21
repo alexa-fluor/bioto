@@ -1,0 +1,7 @@
+{"type":"object","additionalProperties":false,"required":["idea_id","plans"],
+ "properties":{"idea_id":{"type":"string"},"plans":{"type":"array","minItems":3,"maxItems":8,"items":{"type":"object","additionalProperties":false,
+   "required":["id","kind","switch","question","expected_if_mechanism_matters"],
+   "properties":{"id":{"type":"string"},
+    "kind":{"enum":["remove_component","mechanism_without_training_changes","training_changes_without_mechanism","randomized_input_control","parameter_matched_baseline","sensitivity","homology_stratified"]},
+    "switch":{"type":"object","description":"config overrides vs the best run"},
+    "question":{"type":"string"},"expected_if_mechanism_matters":{"type":"string"}}}}}}

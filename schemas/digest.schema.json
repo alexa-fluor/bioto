@@ -1,0 +1,17 @@
+{
+  "type": "object", "additionalProperties": false,
+  "required": ["paper_key", "access", "answers"],
+  "properties": {
+    "paper_key": {"type": "string"},
+    "access": {"enum": ["full_text", "abstract_only", "unavailable"]},
+    "answers": {"type": "array", "items": {"type": "object", "additionalProperties": false,
+      "required": ["goal", "status", "answer", "locator", "verbatim"],
+      "properties": {
+        "goal": {"type": "string"},
+        "status": {"enum": ["answered", "not_found"]},
+        "answer": {"type": ["string", "null"], "description": "<=150 words, the paper's position, not yours"},
+        "locator": {"type": ["string", "null"], "description": "section / table / equation"},
+        "verbatim": {"type": ["string", "null"], "description": "exact span from paper.md supporting the answer, <=120 words"}
+      }}}
+  }
+}

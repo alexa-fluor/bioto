@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pipeline Monitor</title>
+<style>
+  :root{
+    --bg:#f6f6f3; --panel:#fff; --ink:#1a1a18; --muted:#66665f; --faint:#9a9a93;
+    --line:#e4e4df; --accent:#2f6690; --accent-bg:#e9f1f8;
+    --good:#2e7d4f; --good-bg:#e8f4ec; --bad:#a33a3a; --bad-bg:#f8eaea;
+    --wait:#946f1f; --wait-bg:#f8f1e1; --idle:#8a8a84;
+    --block:#7d4a9e; --block-bg:#f3ecf8;
+    --opus:#b4532a; --codex:#2f6690; --script:#5a6b3a; --you:#7d4a9e;
+  }
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]){
+      --bg:#151518; --panel:#1f1f23; --ink:#ececea; --muted:#a0a09a; --faint:#6e6e68;
+      --line:#303038; --accent:#82b4dc; --accent-bg:#1c2833;
+      --good:#6ec28f; --good-bg:#1a2a20; --bad:#e08585; --bad-bg:#2e1c1c;
+      --wait:#dcb764; --wait-bg:#2c2618; --idle:#77777e;
+      --block:#bb98dd; --block-bg:#291f33;
+      --opus:#e59066; --codex:#82b4dc; --script:#a9bd7c; --you:#bb98dd;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#151518; --panel:#1f1f23; --ink:#ececea; --muted:#a0a09a; --faint:#6e6e68;
+    --line:#303038; --accent:#82b4dc; --accent-bg:#1c2833;
+    --good:#6ec28f; --good-bg:#1a2a20; --bad:#e08585; --bad-bg:#2e1c1c;
+    --wait:#dcb764; --wait-bg:#2c2618; --idle:#77777e;
+    --block:#bb98dd; --block-bg:#291f33;
+    --opus:#e59066; --codex:#82b4dc; --script:#a9bd7c; --you:#bb98dd;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:22px 16px 60px;background:var(--bg);color:var(--ink);
+    font:14.5px/1.55 ui-sans-serif,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:1120px;margin:0 auto}
+  header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+  h1{font-size:18px;margin:0;font-weight:650;letter-spacing:-.01em}
+  .sub{color:var(--muted);font-size:12.5px}
+  .live{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+  .pulse{width:8px;height:8px;border-radius:50%;background:var(--good);animation:p 1.6s infinite}
+  .pulse.off{background:var(--idle);animation:none}
+  @keyframes p{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--good) 60%,transparent)}70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:15px 17px;margin-bottom:13px}
+  h2{font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:0 0 11px;font-weight:650}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.3px}
+  .muted{color:var(--muted)} .faint{color:var(--faint)}
+  .cols{display:grid;grid-template-columns:1.25fr 1fr;gap:13px}
+  @media(max-width:860px){.cols{grid-template-columns:1fr}}
+
+  /* NOW */
+  .now{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+  .who{flex:0 0 auto;min-width:118px;text-align:center;padding:12px 10px;border-radius:10px;font-weight:700;font-size:13px}
+  .who .big{font-size:26px;line-height:1;display:block;margin-bottom:6px}
+  .who.opus{background:color-mix(in srgb,var(--opus) 13%,transparent);color:var(--opus)}
+  .who.codex{background:color-mix(in srgb,var(--codex) 13%,transparent);color:var(--codex)}
+  .who.script,.who.nli{background:color-mix(in srgb,var(--script) 14%,transparent);color:var(--script)}
+  .who.you{background:var(--block-bg);color:var(--you)}
+  .who.idle{background:var(--line);color:var(--idle)}
+  .what{flex:1;min-width:240px}
+  .what .t{font-size:18px;font-weight:620;letter-spacing:-.01em;line-height:1.35}
+  .what .m{font-size:12.5px;color:var(--muted);margin-top:4px}
+  .jobs{margin-top:10px;display:flex;flex-wrap:wrap;gap:7px}
+  .job{font-size:12px;border:1px solid var(--line);border-radius:7px;padding:3px 8px}
+  .job b{font-weight:650}
+
+  /* action */
+  .act{border:2px solid var(--block);background:var(--block-bg);border-radius:11px;padding:16px 18px;margin-bottom:13px}
+  .act h2{color:var(--block);font-size:12.5px}
+  .act .q{font-size:14.5px;margin:8px 0 12px;white-space:pre-wrap}
+  textarea{width:100%;min-height:90px;padding:10px;border:1px solid var(--line);border-radius:7px;
+    background:var(--panel);color:var(--ink);font:13px/1.5 ui-monospace,monospace;resize:vertical}
+  button{background:var(--block);color:#fff;border:0;border-radius:7px;padding:7px 14px;font-size:13px;font-weight:600;cursor:pointer;margin-top:8px}
+  button.sec{background:transparent;color:var(--accent);border:1px solid var(--line)}
+
+  /* pipeline map */
+  .map{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+  .st{border:1px solid var(--line);border-radius:9px;padding:9px 10px;position:relative;min-height:74px}
+  .st .n{font-size:11px;color:var(--faint);font-weight:650;letter-spacing:.04em}
+  .st .l{font-size:13.3px;font-weight:620;margin-top:1px;line-height:1.3}
+  .st .b{font-size:11.5px;color:var(--muted);margin-top:4px}
+  .st.done{background:var(--good-bg);border-color:transparent}
+  .st.done .n::after{content:" ✓";color:var(--good)}
+  .st.now{border:2px solid var(--accent);background:var(--accent-bg)}
+  .st.now .n{color:var(--accent)}
+  .st.todo .l{color:var(--faint);font-weight:500}
+  .gate{font-size:10px;font-weight:700;color:var(--block);border:1px solid var(--block);border-radius:8px;padding:0 5px;margin-left:4px}
+  .substeps{margin-top:11px;font-size:12.5px;color:var(--muted);border-top:1px dashed var(--line);padding-top:9px}
+
+  table{width:100%;border-collapse:collapse;font-size:13.3px}
+  th{text-align:left;font-weight:650;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em;padding:0 9px 7px 0;border-bottom:1px solid var(--line)}
+  td{padding:8px 9px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  .pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11.3px;font-weight:650;border:1px solid currentColor;white-space:nowrap}
+  .s-good,.s-best,.s-supported{color:var(--good)} .s-bad,.s-struck,.s-pruned_unsupported,.s-rejected_human,.s-not_novel{color:var(--bad)}
+  .s-evaluating,.s-engineering,.s-contradicted,.s-uncalibrated{color:var(--wait)}
+  .s-seed,.s-superseded,.s-unverified{color:var(--idle)} .s-infeasible{color:var(--block)}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:10px}
+  .stat b{display:block;font-size:21px;font-weight:620;letter-spacing:-.01em}
+  .stat span{font-size:11.5px;color:var(--muted)}
+  .bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:4px}
+  .bar>i{display:block;height:100%;background:var(--accent)}
+  .log{font-family:ui-monospace,monospace;font-size:11.8px;color:var(--muted);max-height:220px;overflow-y:auto;line-height:1.7}
+  .log b{color:var(--ink);font-weight:600}
+  details summary{cursor:pointer;font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:650}
+  pre{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:10px;overflow-x:auto;font-size:12.3px;margin:8px 0}
+  .err{color:var(--bad)}
+  footer{margin-top:20px;font-size:11.5px;color:var(--faint);text-align:center}
+  @media(max-width:620px){body{padding:14px}.what .t{font-size:16px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Bio research pipeline</h1>
+    <span class="live"><span class="pulse" id="pulse"></span><span id="meta">loading…</span></span>
+  </header>
+  <div id="act"></div>
+  <div id="root"></div>
+  <div class="card"><details>
+    <summary>How to run and answer</summary>
+    <pre>./serve.sh                     # this page (BIND=0.0.0.0 ./serve.sh to share on your LAN)
+MAX_STEPS=5 ./driver.sh        # first run; then ./driver.sh
+touch state/STOP               # stop after the current step</pre>
+    <p class="muted" style="margin:6px 0 0">When a purple panel appears, write your answer, press
+    <i>Copy command</i>, paste it in a terminal at the project root, and the driver resumes on its own next run.</p>
+  </details></div>
+  <footer>reads state/STATE.json, state/usage.jsonl, tools/registry.json and logs/*_failures.jsonl every 5 s · read-only</footer>
+</div>
+<script>
+const STAGES = [
+  {k:'0-setup',         l:'Setup & baseline',        d:'problem, ingest, leakage check, baseline, protocol lock'},
+  {k:'3.1-mining',      l:'Mechanism mining',        d:'cross-field queries → abstracts → cards', mod:true},
+  {k:'3.1-limitations', l:'Finding limitations',     d:'extractor ⇄ verifier', budget:'limitation_rounds'},
+  {k:'3.1-seeds',       l:'Generating seed ideas',   d:'blind derivation, novelty, N_seed=10'},
+  {k:'3.1-gate',        l:'Your plausibility check', d:'biophysical sense', gate:true},
+  {k:'3.2',             l:'Evaluating ideas',        d:'subset → full set, critics', budget:'engineering_rounds'},
+  {k:'3.3-evolve',      l:'Evolving ideas',          d:'traces → evolved + seed', budget:'evolution_rounds'},
+  {k:'3.3-select',      l:'Selecting best',          d:'Selector (max effort)', budget:'successes'},
+  {k:'3.4',             l:'Ablations',               d:'attribution verdict', budget:'ablation_refinement'},
+  {k:'3.5',             l:'Report & review',         d:'refs check, review, rebuttal', budget:'review_rounds'},
+  {k:'3.6',             l:'Meta-review',             d:'accept / refine (strict gate)', budget:'meta_refinement'},
+  {k:'audit',           l:'Integrity audits',        d:'I1–I4'},
+  {k:'done',            l:'Done',                    d:'report ready'}
+];
+const WHO = {opus:['◆','Opus 5'], codex:['⌘','Codex'], script:['⟳','Experiment'], nli:['✓','Verifier'], you:['✋','Waiting on you'], idle:['·','Idle']};
+const esc = s => String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ago = t => { if(!t) return ''; const s=Math.max(0,(Date.now()-Date.parse(t))/1000);
+  return s<60?`${s|0}s`:s<3600?`${(s/60)|0} min`:`${(s/3600).toFixed(1)} h`; };
+const stageIdx = cur => { let best=-1, len=0; STAGES.forEach((s,i)=>{ if(String(cur||'').startsWith(s.k) && s.k.length>len){best=i;len=s.k.length;} }); return best<0?0:best; };
+async function getJSON(u){ try{ const r=await fetch(u+'?t='+Date.now()); return r.ok? await r.json(): null; }catch{ return null; } }
+async function getLines(u){ try{ const r=await fetch(u+'?t='+Date.now()); if(!r.ok) return [];
+  return (await r.text()).split('\n').filter(Boolean).map(l=>{try{return JSON.parse(l)}catch{return null}}).filter(Boolean); }catch{ return []; } }
+
+function renderAction(s){
+  const box=document.getElementById('act');
+  if(s.run_status!=='human' && !s.pending_human){ box.innerHTML=''; return; }
+  const ph=s.pending_human||{}, q=ph.question||'See state/needs_human/', name=(ph.file||'answer').replace(/\.md$/,'');
+  box.innerHTML=`<div class="act"><h2>▲ Your input needed — pipeline paused</h2>
+    <div class="q">${esc(q)}</div>
+    <textarea id="ans" placeholder="Type your answer…"></textarea>
+    <div><button onclick="copyCmd('${esc(name)}')">Copy command</button>
+    <span id="copied" class="muted" style="margin-left:10px;font-size:12.5px"></span></div></div>`;
+}
+function copyCmd(name){
+  const v=document.getElementById('ans').value||'';
+  const cmd=`cat > state/verdicts/${name}.md <<'EOF'\n${v}\nEOF\npython scripts/state.py resume && ./driver.sh`;
+  navigator.clipboard.writeText(cmd).then(()=>{copied.textContent='copied — paste in a terminal';},()=>{copied.textContent='copy failed — select manually';});
+}
+
+function render(s, usage, reg, fails, calib){
+  const status=s.run_status||'not started';
+  document.getElementById('pulse').className='pulse'+(status==='running'?'':' off');
+  document.getElementById('meta').textContent=`${status} · state updated ${ago(s.updated)} ago`;
+  renderAction(s);
+  const cur=stageIdx(s.current_stage), B=s.budgets||{}, ideas=s.ideas||[];
+  let h='';
+
+  // NOW
+  const a=s.activity || {actor: status==='human'?'you':'idle', what: status==='human'?'Waiting for your answer':'No activity recorded yet'};
+  const actor=status==='human'?'you':(a.actor||'idle'); const [ic,label]=WHO[actor]||WHO.idle;
+  const running=(s.jobs||[]).filter(j=>j.status==='running');
+  h+=`<div class="card"><h2>Right now</h2><div class="now">
+    <div class="who ${actor}"><span class="big">${ic}</span>${label}</div>
+    <div class="what"><div class="t">${esc(status==='human'?'Paused — waiting for your decision':a.what)}</div>
+      <div class="m">${a.target?`on <span class="mono">${esc(a.target)}</span> · `:''}${a.since?`for ${ago(a.since)}`:''}
+        · stage <b>${esc(STAGES[cur].l)}</b>${s.next_action?.type?` · next: <span class="mono">${esc(s.next_action.type)}</span>`:''}</div>
+      ${running.length?`<div class="jobs">${running.map(j=>`<span class="job"><b>${esc(j.kind||'job')}</b> ${esc(j.name)} · ${ago(j.started)}</span>`).join('')}</div>`:''}
+    </div></div></div>`;
+
+  // map
+  h+=`<div class="card"><h2>Where we are (ScientistTwo stages)</h2><div class="map">${STAGES.map((st,i)=>{
+    const c=i<cur?'done':i===cur?'now':'todo', b=st.budget&&B[st.budget];
+    const bt=b?`${b.used}/${b.max??b.target} ${st.budget.replace(/_/g,' ')}`:'';
+    return `<div class="st ${c}"><div class="n">${i===STAGES.length-1?'END':st.k==='audit'?'AUDIT':('§'+st.k.replace('-setup','').replace(/-.*/,''))}${st.mod?' · MOD':''}</div>
+      <div class="l">${esc(st.l)}${st.gate?'<span class="gate">YOU</span>':''}</div>
+      <div class="b">${esc(bt||st.d)}</div></div>`;}).join('')}</div>
+    ${s.next_action?.spec?`<div class="substeps"><b>Next step:</b> ${esc(s.next_action.spec)}</div>`:''}</div>`;
+
+  // ideas
+  const cnt=k=>ideas.filter(i=>i.status===k).length;
+  h+=`<div class="cols"><div class="card"><h2>Ideas</h2>
+    <div class="stats">${[['seed','Seeds'],['evaluating','Running'],['good','Good'],['bad','Bad'],['infeasible','Infeasible'],['best','Best']]
+      .map(([k,l])=>`<div class="stat"><b>${cnt(k)}</b><span>${l}</span></div>`).join('')}</div>
+    ${ideas.length?`<table style="margin-top:12px"><thead><tr><th>ID</th><th>Idea</th><th>Status</th><th>Nov.</th></tr></thead><tbody>${
+      ideas.map(i=>`<tr><td class="mono">${esc(i.id)}${i.parent?`<div class="faint" style="font-size:11px">← ${esc(i.parent)}</div>`:''}</td>
+        <td>${esc((i.statement||'').slice(0,120))}${(i.statement||'').length>120?'…':''}
+        ${i.verdict_reason?`<div class="muted" style="font-size:11.8px;margin-top:2px">${esc(i.verdict_reason.slice(0,140))}</div>`:''}</td>
+        <td><span class="pill s-${esc(i.status)}">${esc(i.status)}</span></td><td class="mono">${i.novelty_score??'—'}</td></tr>`).join('')}</tbody></table>`
+      :'<p class="muted" style="margin:10px 0 0">No ideas yet.</p>'}</div>`;
+
+  // evidence
+  const cl=s.claims||[], cs=k=>cl.filter(c=>c.status===k).length;
+  h+=`<div><div class="card"><h2>Evidence</h2><div class="stats">
+      <div class="stat"><b>${(s.ingested||[]).length}</b><span>papers read</span></div>
+      <div class="stat"><b class="s-supported">${cs('supported')}</b><span>claims supported</span></div>
+      <div class="stat"><b class="s-struck">${cs('struck')+cs('unverifiable')}</b><span>struck</span></div>
+      <div class="stat"><b class="s-contradicted">${cs('contradicted')}</b><span>contradicted</span></div></div>
+      <div class="muted" style="font-size:12px;margin-top:9px">Claim checker: ${calib?`calibrated on ${calib.n} pairs · supported ≥ ${calib.t_supported}`:'<b class="s-uncalibrated">not calibrated</b> — no claim is load-bearing yet'}</div></div>`;
+
+  // usage
+  const tot=usage.reduce((x,u)=>x+(u.cost_usd||0),0), cr=usage.reduce((x,u)=>x+(u.cache_read||0),0),
+        cw=usage.reduce((x,u)=>x+(u.cache_write||0)+(u.in||0),0), byStage={};
+  usage.forEach(u=>{byStage[u.stage]=(byStage[u.stage]||0)+(u.cost_usd||0);});
+  const mx=Math.max(1e-9,...Object.values(byStage));
+  h+=`<div class="card"><h2>Model usage</h2><div class="stats">
+      <div class="stat"><b>${usage.length}</b><span>Opus steps</span></div>
+      <div class="stat"><b>$${tot.toFixed(2)}</b><span>list-price equiv.</span></div>
+      <div class="stat"><b>${cr+cw?Math.round(100*cr/(cr+cw)):0}%</b><span>input from cache</span></div></div>
+      ${Object.keys(byStage).length?`<table style="margin-top:10px"><tbody>${Object.entries(byStage).map(([k,v])=>
+        `<tr><td style="width:40%" class="mono">${esc(k)}</td><td class="mono" style="width:64px">$${v.toFixed(2)}</td><td><div class="bar"><i style="width:${100*v/mx}%"></i></div></td></tr>`).join('')}</tbody></table>`:''}
+      <div class="faint" style="font-size:11.5px;margin-top:8px">Pro plan: this is an equivalent, not a bill. Codex usage not included.</div></div></div></div>`;
+
+  // tools + failures
+  const tools=(reg&&reg.tools)||[];
+  const fl=[['discovery','Discovery'],['fetch','Full-text fetch'],['toolsearch','Tool search']];
+  h+=`<div class="cols"><div class="card"><h2>Tool registry (${tools.length})</h2>${tools.length?`<table><tbody>${tools.map(t=>
+      `<tr><td class="mono" style="width:44%">${esc(t.id)}</td><td>${t.status==='needs_repair'?'<span class="pill s-bad">needs repair</span>':t.validated_at?`<span class="pill s-good">validated</span>`:'<span class="pill s-unverified">unvalidated</span>'}</td>
+       <td class="muted" style="font-size:12px">${t.resources?.gpu_gb?t.resources.gpu_gb+' GB GPU':'CPU'}</td></tr>`).join('')}</tbody></table>`:'<span class="muted">registry not readable</span>'}
+      <div class="faint" style="font-size:11.5px;margin-top:8px">New tools are found on demand (tool_catcher) and added only after a known-answer fixture passes.</div></div>
+    <div class="card"><h2>Fetch failures (for your information)</h2>
+      <div class="stats">${fl.map(([k,l])=>`<div class="stat"><b>${fails[k].length}</b><span>${l}</span></div>`).join('')}</div>
+      <div class="log" style="margin-top:9px">${fl.flatMap(([k])=>fails[k].map(f=>({k,...f}))).sort((x,y)=>String(y.t).localeCompare(String(x.t))).slice(0,12)
+        .map(f=>`${esc((f.t||'').slice(5,16))} <b>${esc(f.k)}</b> ${esc(f.source||f.id||'')} — ${esc((f.query||f.title||'')).slice(0,50)} · ${esc(f.error||'')}`).join('<br>')||'none'}</div>
+      <div class="faint" style="font-size:11.5px;margin-top:6px">Logged only; the pipeline never changes course because of these.</div></div></div>`;
+
+  // log
+  const log=(s.log||[]).slice(-60).reverse();
+  h+=`<div class="card"><h2>Recent events</h2><div class="log">${log.map(e=>
+    `${esc((e.t||'').slice(5,16).replace('T',' '))} · <b>${esc(e.actor||'')}</b> · ${esc(e.msg||'')}`).join('<br>')||'none yet'}</div></div>`;
+  document.getElementById('root').innerHTML=h;
+}
+
+async function tick(){
+  if(location.protocol==='file:'){
+    document.getElementById('act').innerHTML=`<div class="act" style="border-color:var(--bad)"><h2 style="color:var(--bad)">Opened as a file — cannot load data</h2>
+      <div class="q">Browsers block fetch on file://. From the project root run <span class="mono">./serve.sh</span>, then open http://localhost:8000/dashboard.html</div></div>`;
+    clearInterval(timer); return;
+  }
+  const s=await getJSON('state/STATE.json');
+  if(!s){ document.getElementById('meta').innerHTML='<span class="err">cannot read state/STATE.json</span>'; return; }
+  const [usage, reg, calib, d, f, t] = await Promise.all([getLines('state/usage.jsonl'), getJSON('tools/registry.json'),
+    getJSON('state/nli_calibration.json'), getLines('logs/discovery_failures.jsonl'), getLines('logs/fetch_failures.jsonl'),
+    getLines('logs/toolsearch_failures.jsonl')]);
+  render(s, usage, reg, {discovery:d, fetch:f, toolsearch:t}, calib);
+}
+const timer=setInterval(tick,5000); tick();
+</script>
+</body>
+</html>

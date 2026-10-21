@@ -1,0 +1,8 @@
+>clean_mkg no forbidden or discouraged site; the MKG test ORF reused from the seq_standards fixture
+ATGAAAGGTTAA
+>ecori_at_7 one forbidden EcoRI site GAATTC planted at position 7 (1-based, forward strand)
+ATGAAAGAATTCGGTTAA
+>sapi_reverse_strand GAAGAGC at position 8 is SapI (GCTCTTC) on the REVERSE strand; a scanner that only reads the forward strand misses it
+ATGAAAGGAAGAGCTTAA
+>noti_4_psti_15 two forbidden sites: NotI GCGGCCGC at position 4, PstI CTGCAG at position 15
+ATGGCGGCCGCAAACTGCAGTAA

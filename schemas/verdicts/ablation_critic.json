@@ -1,0 +1,7 @@
+{"type":"object","additionalProperties":false,
+ "required":["verdict","attribution","reasoning","missing_controls","refine_instructions"],
+ "properties":{"verdict":{"enum":["Good","Refine"]},
+  "attribution":{"enum":["mechanism","training_level","mixed","undetermined"]},
+  "reasoning":{"type":"string"},
+  "missing_controls":{"type":"array","items":{"type":"string"}},
+  "refine_instructions":{"type":["string","null"]}}}

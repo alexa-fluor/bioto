@@ -1,0 +1,10 @@
+{
+  "_comment": "next_action.type -> effort for that fresh step. Plumbing = low (launching, polling, ingesting), judgment = high. The three highest-stakes verdicts run at max via max_call.sh regardless. Unknown types default to high.",
+  "low":  ["ingest", "discover", "card", "summarise", "run_codex", "launch", "collect", "verify",
+           "report_assemble", "report_update", "tool_add", "tool_repair", "audit_run", "lock", "precompute"],
+  "high": ["problem_check", "baseline_verdict", "subset_design", "mechanism_queries", "select_abstracts",
+           "transfer", "limitations", "limitation_verify", "seed_ideas", "novelty", "blind_derivation",
+           "implement_spec", "subset_critic", "fullset_critic", "evolve", "ablation_plan",
+           "review", "rebuttal_plan", "audit_adjudicate", "tie_break"],
+  "max_via_max_call": ["ablation_critic", "selector", "meta_review"]
+}

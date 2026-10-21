@@ -1,0 +1,17 @@
+{
+  "type": "object", "additionalProperties": false,
+  "required": ["doi", "title", "field", "year", "problem", "mechanism", "formulation", "why_it_worked", "evidence", "spans"],
+  "properties": {
+    "doi": {"type": "string"}, "title": {"type": "string"}, "field": {"type": "string"},
+    "year": {"type": ["integer", "null"]},
+    "problem": {"type": ["string", "null"]}, "mechanism": {"type": ["string", "null"]},
+    "formulation": {"type": ["string", "null"]}, "why_it_worked": {"type": ["string", "null"]},
+    "evidence": {"type": ["object", "null"], "additionalProperties": false,
+                 "required": ["headline", "source"],
+                 "properties": {"headline": {"type": "string"}, "source": {"type": "string"}}},
+    "spans": {"type": "array", "items": {"type": "object", "additionalProperties": false,
+              "required": ["claim", "verbatim", "location"],
+              "properties": {"claim": {"type": "string"}, "verbatim": {"type": "string"},
+                             "location": {"type": "string"}}}}
+  }
+}

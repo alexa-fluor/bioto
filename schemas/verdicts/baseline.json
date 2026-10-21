@@ -1,0 +1,5 @@
+{"type":"object","additionalProperties":false,"required":["verdict","gap","explanation","suspicious_direction","unresolved"],
+ "properties":{"verdict":{"enum":["reproduced","uncertain","failed"]},
+  "gap":{"type":"string"},"explanation":{"type":"string"},
+  "suspicious_direction":{"type":"boolean","description":"reproduction BETTER than published"},
+  "unresolved":{"type":["string","null"],"description":"for uncertain: what cannot be resolved and what would resolve it"}}}

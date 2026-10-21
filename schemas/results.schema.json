@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "results.json - written BY THE EXPERIMENT SCRIPT, never transcribed",
+  "type": "object",
+  "required": ["idea_id", "command", "entry_script", "split", "seeds", "per_seed", "config", "env"],
+  "properties": {
+    "idea_id":      {"type": "string"},
+    "command":      {"type": "string", "description": "exact command that produced this file"},
+    "entry_script": {"type": "string"},
+    "split":        {"enum": ["subset", "val", "full_val"], "description": "test is NEVER reported here"},
+    "seeds":        {"type": "array", "items": {"type": "integer"}, "minItems": 1},
+    "per_seed": {
+      "type": "array",
+      "items": {"type": "object", "required": ["seed", "metrics"],
+                "properties": {"seed": {"type": "integer"},
+                               "metrics": {"type": "object", "additionalProperties": {"type": "number"}}}}
+    },
+    "config": {"type": "object", "description": "FULL resolved config incl. feature flags and every training-level knob (EMA, label smoothing, width, LR schedule, epochs)"},
+    "env":    {"type": "object", "description": "torch/cuda versions, GPU, precision"},
+    "wall_clock_s": {"type": "number"},
+    "peak_vram_gb": {"type": "number"}
+  }
+}

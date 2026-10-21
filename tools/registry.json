@@ -1,0 +1,292 @@
+{
+  "tools": [
+    {
+      "id": "mmseqs2_cluster",
+      "purpose": "cluster sequences by identity; homology-aware train/val/test splits and leakage checks",
+      "inputs": {
+        "fasta": "path"
+      },
+      "outputs": {
+        "splits": "dir with train/val/test.ids + split_report.json"
+      },
+      "invoke": "python scripts/leakage_split.py cluster {fasta} --out {out} --min-id {min_id}",
+      "resources": {
+        "gpu_gb": 0,
+        "runtime_est": "seconds per 10k seqs (CPU)"
+      },
+      "validate": "python tools/adapters/validate_builtin.py mmseqs",
+      "validated_on": "tests/fixtures/20_families.fasta",
+      "validated_at": "2026-10-21",
+      "last_validation": {
+        "at": "2026-10-21T11:32:41Z",
+        "pass": true,
+        "output": "{\"n_clusters\": 20, \"expect\": 20, \"pass\": true}"
+      },
+      "tags": [
+        "sequence",
+        "identity",
+        "homology",
+        "split",
+        "leakage",
+        "cluster"
+      ]
+    },
+    {
+      "id": "nli_deberta_v3_large",
+      "purpose": "claim adjudication: (span, claim) -> supported / not addressed / contradicted",
+      "inputs": {
+        "claim_id": "STATE.json claim"
+      },
+      "outputs": {
+        "label": "written into STATE.json"
+      },
+      "invoke": "python scripts/verify.py claim {claim_id}",
+      "resources": {
+        "gpu_gb": 1,
+        "runtime_est": "~5 s load, <0.1 s per claim",
+        "co_reside": "never with an embedding model"
+      },
+      "validate": "python tools/adapters/validate_builtin.py nli",
+      "validated_on": "tests/fixtures/nli_3_pairs.jsonl",
+      "validated_at": "2026-10-10",
+      "last_validation": {
+        "at": "2026-10-10T10:48:57Z",
+        "pass": true,
+        "output": "{\"got\": [\"supported\", \"not_addressed\", \"contradicted\"], \"expect\": [\"supported\", \"not_addressed\", \"contradicted\"], \"pass\": true}"
+      },
+      "tags": [
+        "claim",
+        "verify",
+        "nli",
+        "entailment"
+      ]
+    },
+    {
+      "id": "uniprot_fetch",
+      "purpose": "sequence + annotated features (domains, sites, variants) for a UniProt accession",
+      "inputs": {
+        "acc": "UniProt accession"
+      },
+      "outputs": {
+        "fasta": "dir/<acc>.fasta",
+        "features": "dir/<acc>.json"
+      },
+      "invoke": "python tools/adapters/biodb.py uniprot {acc} --out {out}",
+      "resources": {
+        "gpu_gb": 0,
+        "network": true
+      },
+      "validate": "python tools/adapters/biodb.py --validate",
+      "validated_on": "P69905 HBA_HUMAN",
+      "validated_at": "2026-10-10",
+      "last_validation": {
+        "at": "2026-10-10T10:49:00Z",
+        "pass": true,
+        "output": "{\"uniprot\": {\"accession\": \"P69905\", \"length\": 142, \"seq_prefix\": \"MVLSPADKTNVKAAWGKVGA\"}, \"alphafold\": {\"accession\": \"P69905\", \"n_residues\": 142, \"mean_plddt\": 98.1}, \"pass\": true, \"expect\": \"HBA_HUMAN: 142 aa, MVLSPADK..., confident model\"}"
+      },
+      "tags": [
+        "protein",
+        "sequence",
+        "annotation",
+        "features",
+        "database"
+      ]
+    },
+    {
+      "id": "alphafold_db_fetch",
+      "purpose": "predicted structure (PDB, pLDDT in B-factor) for a UniProt accession from AlphaFold DB",
+      "inputs": {
+        "acc": "UniProt accession"
+      },
+      "outputs": {
+        "pdb": "dir/AF-<acc>.pdb"
+      },
+      "invoke": "python tools/adapters/biodb.py alphafold {acc} --out {out}",
+      "resources": {
+        "gpu_gb": 0,
+        "network": true
+      },
+      "validate": "python tools/adapters/biodb.py --validate",
+      "validated_on": "P69905 HBA_HUMAN",
+      "validated_at": "2026-10-10",
+      "last_validation": {
+        "at": "2026-10-10T10:49:02Z",
+        "pass": true,
+        "output": "{\"uniprot\": {\"accession\": \"P69905\", \"length\": 142, \"seq_prefix\": \"MVLSPADKTNVKAAWGKVGA\"}, \"alphafold\": {\"accession\": \"P69905\", \"n_residues\": 142, \"mean_plddt\": 98.1}, \"pass\": true, \"expect\": \"HBA_HUMAN: 142 aa, MVLSPADK..., confident model\"}"
+      },
+      "tags": [
+        "structure",
+        "pdb",
+        "plddt",
+        "alphafold",
+        "database"
+      ]
+    },
+    {
+      "id": "idea_index",
+      "purpose": "structure search: find papers in ANY field whose problem structure (problem/challenge/intuition) matches a query, by embedding meaning not keywords; 2.67M arXiv vault papers + our own decompositions; supports a --before date cutoff",
+      "tags": [
+        "search",
+        "literature",
+        "discovery",
+        "embedding",
+        "analogy",
+        "cross-field",
+        "problem-structure",
+        "retrieval"
+      ],
+      "inputs": {
+        "text": "challenge description (sentence or two)",
+        "k": "int, default 30",
+        "before": "YYYY-MM-DD or omit"
+      },
+      "outputs": {
+        "hits": "JSON list: id, title, date, categories, url, score, problem_definition, intuition"
+      },
+      "invoke": "python scripts/idea_index.py query \"{text}\" --k {k}",
+      "resources": {
+        "gpu_gb": 0.5,
+        "runtime_est": "~10 s per query on the full vault (embedding load + 7 GB shard scan); CPU fallback works",
+        "co_reside": "fine with other models; not with NLI at the same moment on a 6 GB card"
+      },
+      "validate": "python tools/adapters/validate_builtin.py idea_index",
+      "validated_on": "tests/fixtures/idea_index/records.jsonl",
+      "validated_at": "2026-10-10",
+      "added_at": "2026-10-10T12:21:20Z",
+      "last_validation": {
+        "at": "2026-10-10T12:23:40Z",
+        "pass": true,
+        "output": "{\"got\": {\"A\": [\"A1\", \"A2\"], \"B\": [\"B1\", \"B2\"], \"C\": [\"C1\", \"C2\"]}, \"expect\": {\"A\": [\"A1\", \"A2\"], \"B\": [\"B1\", \"B2\"], \"C\": [\"C1\", \"C2\"]}, \"pass\": true}"
+      }
+    },
+    {
+      "id": "seq_standards",
+      "purpose": "read, write and convert standard annotated-sequence formats (GenBank, EMBL, FASTA, SwissProt) and fetch records from NCBI by accession",
+      "tags": [
+        "standards",
+        "genbank",
+        "embl",
+        "fasta",
+        "annotation",
+        "sequence",
+        "ncbi",
+        "features",
+        "interchange",
+        "format"
+      ],
+      "inputs": {
+        "infile": "path to a sequence record",
+        "format": "source format; omit to infer from the extension",
+        "to": "target format for convert (genbank|embl|fasta|tab|swiss|imgt)",
+        "acc": "accession, for fetch",
+        "out": "output directory"
+      },
+      "outputs": {
+        "json": "dir/<stem>.json - records with every feature, its exact 1-based location, strand and qualifiers",
+        "converted": "dir/<stem>.<ext> - the same records in the requested standard format"
+      },
+      "invoke": "python tools/adapters/seqstandards.py read --in {infile} --out {out}",
+      "resources": {
+        "gpu_gb": 0,
+        "runtime_est": "milliseconds per record (CPU)",
+        "network": "only for fetch"
+      },
+      "validate": "python tools/adapters/seqstandards.py --validate",
+      "validated_on": "tests/fixtures/seqstandards/mkg.gb (12 nt, CDS 1..12 (+), translation MKG)",
+      "license": "adapter MIT; Biopython is BSD-3-Clause",
+      "source": "https://biopython.org",
+      "validated_at": "2026-10-18",
+      "added_at": "2026-10-18T11:48:43Z",
+      "last_validation": {
+        "at": "2026-10-18T11:57:28Z",
+        "pass": true,
+        "output": "{\"checks\": {\"one_record\": true, \"length_12\": true, \"sequence\": true, \"one_cds\": true, \"cds_span_1_12\": true, \"cds_plus_strand\": true, \"translation_MKG\": true, \"organism\": true, \"fasta_roundtrip\": true}, \"pass\": true, \"expect\": \"12 nt, CDS 1..12 (+), translation MKG, FASTA round-trip lossless\"}"
+      }
+    },
+    {
+      "id": "sbol3_io",
+      "purpose": "read, write and validate SBOL3 genetic designs; emit a design as standards-compliant SBOL for other synthetic-biology tools to consume",
+      "tags": [
+        "standards",
+        "sbol",
+        "sbol3",
+        "design",
+        "interchange",
+        "genetic-circuit",
+        "parts",
+        "validation",
+        "rdf"
+      ],
+      "inputs": {
+        "infile": "an SBOL3 document (ntriples, turtle, rdfxml or jsonld)",
+        "spec": "JSON design spec for write: namespace, components (id/type/roles/sequence), assemblies (id/parts)",
+        "format": "serialization; sorted-ntriples by default (diffable)",
+        "out": "output directory"
+      },
+      "outputs": {
+        "json": "dir/<stem>.json - every top-level object with types, roles, sequences and resolved subcomponent links, plus SBOL's own validation report",
+        "sbol": "dir/<name>.nt - an SBOL3 document that passes validation with zero errors"
+      },
+      "invoke": "python tools/adapters/sbol.py read --in {infile} --out {out}",
+      "resources": {
+        "gpu_gb": 0,
+        "runtime_est": "milliseconds per document (CPU)",
+        "network": false
+      },
+      "validate": "python tools/adapters/sbol.py --validate",
+      "validated_on": "a two-part device built in-process: 3 components, 2 sequences, roles + sequences + 2 subcomponent links survive an ntriples round-trip with 0 validation errors",
+      "license": "adapter MIT; pySBOL3 is MIT",
+      "source": "https://github.com/SynBioDex/pySBOL3 (SBOL3 specification: https://sbolstandard.org)",
+      "validated_at": "2026-10-18",
+      "added_at": "2026-10-18T11:48:43Z",
+      "last_validation": {
+        "at": "2026-10-18T11:57:29Z",
+        "pass": true,
+        "output": "{\"checks\": {\"no_errors_on_build\": true, \"no_errors_after_read\": true, \"three_components\": true, \"two_sequences\": true, \"promoter_role_kept\": true, \"cds_sequence_kept\": true, \"device_has_two_features\": true, \"subcomponent_links_resolve\": true}, \"pass\": true, \"validation\": {\"errors\": [], \"warnings\": []}, \"expect\": \"3 components, 2 sequences, roles + sequences + 2 subcomponent links survive an ntriples round-trip, 0 validation errors\"}"
+      }
+    },
+    {
+      "id": "igem_rfc",
+      "purpose": "check a sequence against an iGEM/BBF assembly standard (RFC10 BioBrick, RFC12 BglBrick, RFC25 Freiburg): forbidden and discouraged restriction sites on both strands, and add the standard's prefix/suffix",
+      "tags": [
+        "standards",
+        "rfc",
+        "igem",
+        "biobrick",
+        "assembly",
+        "restriction",
+        "compliance",
+        "prefix",
+        "suffix",
+        "parts"
+      ],
+      "inputs": {
+        "seq": "a DNA sequence, or --in a FASTA file",
+        "standard": "RFC10 (default) | RFC12 | RFC25",
+        "coding": "force the shortened coding prefix; inferred from a leading ATG by default",
+        "out": "output directory"
+      },
+      "outputs": {
+        "json": "dir/<stem>.rfc.json - per sequence: compliant flag, and every forbidden/discouraged site with enzyme, recognition sequence, 1-based position and strand",
+        "flanked": "dir/flanked.fasta - the part wrapped in that standard's prefix and suffix"
+      },
+      "invoke": "python tools/adapters/igem_rfc.py check --in {infile} --standard {standard} --out {out}",
+      "resources": {
+        "gpu_gb": 0,
+        "runtime_est": "milliseconds per kb (CPU)",
+        "network": false
+      },
+      "validate": "python tools/adapters/igem_rfc.py --validate",
+      "validated_on": "tests/fixtures/igem_rfc/parts.fasta + expected.json (4 parts with hand-counted site positions, incl. a reverse-strand SapI hit; plus RFC10 flank formation and palindrome counting)",
+      "license": "adapter MIT",
+      "source": "https://parts.igem.org/Help:Assembly_standard_10",
+      "validated_at": "2026-10-18",
+      "added_at": "2026-10-18T12:00:40Z",
+      "last_validation": {
+        "at": "2026-10-18T12:00:40Z",
+        "pass": true,
+        "output": "rse_strand:compliant_flag\": true,\n    \"noti_4_psti_15:illegal\": true,\n    \"noti_4_psti_15:discouraged\": true,\n    \"noti_4_psti_15:compliant_flag\": true,\n    \"coding_prefix_forms_one_xbai\": true,\n    \"xbai_lies_in_prefix\": true,\n    \"suffix_forms_one_spei\": true,\n    \"palindrome_counted_once\": true\n  },\n  \"pass\": true,\n  \"mismatches\": {},\n  \"expect\": \"4 fixture parts match hand-counted sites (incl. a reverse-strand SapI hit), RFC10 flanks form one XbaI + one SpeI site, palindromes counted once\"\n}"
+      }
+    }
+  ]
+}

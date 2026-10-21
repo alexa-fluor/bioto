@@ -1,0 +1,14 @@
+{
+  "type": "object", "additionalProperties": false, "required": ["items"],
+  "properties": {"items": {"type": "array", "items": {
+    "type": "object", "additionalProperties": false,
+    "required": ["id", "problem_definition", "challenge", "intuition", "field", "anchor"],
+    "properties": {
+      "id": {"type": "string"},
+      "problem_definition": {"type": ["string", "null"]},
+      "challenge": {"type": ["string", "null"]},
+      "intuition": {"type": ["string", "null"]},
+      "field": {"type": ["string", "null"]},
+      "anchor": {"type": ["string", "null"]}
+    }}}}
+}
