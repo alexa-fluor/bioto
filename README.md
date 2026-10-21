@@ -22,7 +22,7 @@ pathogen-enhancement or toxin topics. Standards support: SBOL3, GenBank/EMBL/FAS
 
 ```bash
 pip install -r requirements.txt          # pinned dependencies
-python -m pytest -q                      # 7 offline smoke tests, no model or GPU needed
+python -m pytest -q                      # 35 offline smoke tests, no model or GPU needed
 ./bioto check                            # environment readiness report
 python scripts/build_calibration.py      # rebuild the 375-pair claim-judge calibration set
 python scripts/calibrate.py run --judge codex   # reproduces supported precision 1.00 (55/55), recall 0.367

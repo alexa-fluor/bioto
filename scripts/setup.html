@@ -65,7 +65,7 @@ const steps = [
  // 0 ------------------------------------------------------------------ welcome + checks
  { title: "Welcome", html: () => `
    <h2>Let's get you ready</h2>
-   <p class="sub">Bioto takes one published paper, finds where its method is weak, tests improvements honestly, and writes a short report.
+   <p class="sub">Bioto takes one published paper, finds where its method is weak, proposes and tests new ideas, and writes a short report.
    Here is what is on this computer right now.</p>
    ${P.items.map(i => `<div class="item"><div><b>${esc(i.name)}</b>${i.ok ? "" : `<small>${esc(i.fix)}</small>`}</div>
       <span class="pill ${i.ok ? "ok" : "no"}">${i.ok ? "ready" : "missing"}</span></div>`).join("")}
