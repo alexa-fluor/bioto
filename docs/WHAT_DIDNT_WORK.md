@@ -1,7 +1,7 @@
 # What didn't work (and what we learned)
 
-Failures and limits we hit, so the next team does not repeat them. Sources: `HANDOFF.md`,
-`README.md`, `SETUP.md`, `calibration/README.md`.
+Failures and limits we hit, so the next team does not repeat them. Sources: `README.md`,
+`SETUP.md`, `WORKFLOW.md`, `calibration/README.md`.
 
 | What we tried | What happened | What we do now |
 |---|---|---|

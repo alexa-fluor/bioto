@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # PNG copies of every SVG (for places that cannot show SVG, e.g. slides or some wikis).
+# The PNGs are git-ignored: the SVGs are the sources, regenerate these when you need them.
 # Uses headless Chrome, which renders the fonts and arrowheads exactly as a browser does.
 #   docs/diagrams/render_png.sh [scale]      default 2x
 set -euo pipefail
