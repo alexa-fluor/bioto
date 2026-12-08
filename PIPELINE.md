@@ -4,7 +4,7 @@ ScientistTwo (Nam et al., Google Cloud AI Research, arXiv:2609.19644) methodolog
 adapted for life-sciences + ML research on a constrained budget.
 
 Modifications to the paper are marked **[MOD]**. Everything unmarked is the paper's
-design and should not be changed — that methodology is what produced 80.4% success
+design and should not be changed, since that methodology is what produced 80.4% success
 across 107 problems.
 
 ---
@@ -32,7 +32,7 @@ An elaborate problem description *without* reproducible code does not work.
 
 ---
 
-## 1. The invariant — Listing 1
+## 1. The invariant (Listing 1)
 
 Every stage has this shape. The orchestrator owns it; agents never improvise control flow.
 
@@ -47,7 +47,7 @@ def stage(candidate, critic, refine, max_rounds):
 ```
 
 Agents answer one question each and return structured verdicts (use structured
-outputs — never parse free text).
+outputs; never parse free text).
 
 ---
 
@@ -72,10 +72,10 @@ fresh sessions (`scripts/claude_call.py`), so the Opus cache is never disturbed.
 ### The two rules that generated every assignment
 
 1. **Automate reversible decisions, escalate irreversible ones.**
-   Pruning an idea, discarding a paper, accepting an attribution — all irreversible, all Opus.
+   Pruning an idea, discarding a paper, or accepting an attribution are all irreversible and all run on Opus.
 2. **Cheap models execute, never select.**
-   Running experiments, extracting spans, assembling reports, flipping ablation flags — safe.
-   Deciding what gets explored or thrown away — never.
+   Running experiments, extracting spans, assembling reports, and flipping ablation flags are safe.
+   Deciding what gets explored or thrown away is never safe to delegate.
 
 ---
 
@@ -104,11 +104,11 @@ Human gates: the orchestrator writes `state/needs_human/<name>.md` and sets
 
 | Work | Where |
 |---|---|
-| PLM embedding precompute | Kaggle (16 GB) — **once**, cached to disk |
-| Subset experiments, debugging, ablations | RTX 3050, **5.5 GB usable** (6 GB nominal) — unlimited |
+| PLM embedding precompute | Kaggle (16 GB), run **once** and cached to disk |
+| Subset experiments, debugging, ablations | RTX 3050, **5.5 GB usable** (6 GB nominal), unlimited |
 | Full-set runs needing >6 GB | Kaggle (16 GB, ~30 GPU-hr/week) |
 
-Kaggle sessions cap at 12 h — checkpoint everything. Agents never run on Kaggle;
+Kaggle sessions cap at 12 h, so checkpoint everything. Agents never run on Kaggle;
 quota burns while a session is open.
 
 ---
@@ -121,20 +121,20 @@ quota burns while a session is open.
 |---|---|---|
 | **[MOD] Mechanism Miner** *(new, runs first)* | **Opus 5** writes queries | Mechanism-shaped, cross-field |
 | **[MOD] Discovery** | APIs, no model | OpenAlex / Semantic Scholar / arXiv / structure index → titles + abstracts, ≤150/round; global `--before` cutoff |
-| **[MOD] Abstract selection** | **Opus 5** | Reads all abstracts. No cheap filter — discard is irreversible |
-| **[MOD] Mechanism card extraction** | **Luna** | **Faithful compression only** — problem, mechanism, formulation, evidence, verbatim spans. No interpretation |
+| **[MOD] Abstract selection** | **Opus 5** | Reads all abstracts. No cheap filter, since discard is irreversible |
+| **[MOD] Mechanism card extraction** | **Luna** | **Faithful compression only**: problem, mechanism, formulation, evidence, verbatim spans. No interpretation |
 | **[MOD] Transfer reasoning** | **Opus 5** | Reads ~30 cards, not ~30 full papers. **All cross-field abstraction happens here** |
 | Limitation Extractor | **Opus 5** | |
 | Limitation Verifier | **Opus 5** | "Can guide novel improvement?" → loop, max 16 rounds |
 | Initial Idea Generator | **Opus 5** | h₀ addressing the limitations |
 | Novelty Checker | **Opus 5** + Stage V | **[MOD]** paper used 2 Google results; ours is grounded + verified, and compared against a proposal-blind derivation frozen before ideation (IdeaScientist) |
 | Idea Generator | **Opus 5** | Expands H₀ to N_seed, sorted descending by novelty score; writes the refined or replacement idea after a critic verdict |
-| **[MOD] Human gate** | **You** | Biophysical plausibility — the one filter no model applies |
+| **[MOD] Human gate** | **You** | Biophysical plausibility (the one filter no model applies) |
 
 **Cross-field is structural, not aspirational.** Queries go to cs.LG, stat.ML, cs.AI,
 cond-mat.stat-mech, physics.bio-ph, q-bio.BM, plus NeurIPS/ICML/ICLR proceedings.
-Search by *problem shape* — higher-order interactions beyond pairwise, coupled
-equilibria, many-body effects, epistasis, frustrated systems — never by your field's
+Search by *problem shape* (higher-order interactions beyond pairwise, coupled
+equilibria, many-body effects, epistasis, frustrated systems), never by your field's
 vocabulary. Querying your field's own terms returns your field's own papers; that is
 the failure mode.
 
@@ -163,7 +163,7 @@ verbatim anchor sentence matches the abstract; (c) ingested full texts, via the 
 `problem_definition`, `challenge`, `intuition` read from `paper.md`
 (`schemas/card_v2.schema.json`). Decomposition is Luna's job: faithful compression, no selection.
 
-**Where full texts get downloaded** — two trigger points in §3.1:
+**Where full texts get downloaded** (two trigger points in §3.1):
 
 ```
 1. Opus writes queries
@@ -179,19 +179,19 @@ verbatim anchor sentence matches the abstract; (c) ingested full texts, via the 
 
 | Paper agent | Model |
 |---|---|
-| **[MOD] Subset Designer** *(once, at Stage 0)* | **Opus 5** — see below |
+| **[MOD] Subset Designer** *(once, at Stage 0)* | **Opus 5** (see below) |
 | Baseline Coding Agent | **Luna** |
 | Subset Coding Agent | **Luna** |
-| Subset Critic Agent → `Good`/`Bad`/`Engineer` | **Opus 5** — paper: "better than the **reproduced** baseline?" |
+| Subset Critic Agent → `Good`/`Bad`/`Engineer` | **Opus 5** (paper: "better than the **reproduced** baseline?") |
 | Subset Engineering Agent | **Luna** |
 | Full-Set Coding Agent | **Luna** |
-| Full-Set Critic Agent | **Opus 5** — paper: "better than the **original SOTA** result?" (`compare_results vs-published` + win/tie/loss over the full benchmark grid) |
+| Full-Set Critic Agent | **Opus 5** (paper: "better than the **original SOTA** result?" via `compare_results vs-published` + win/tie/loss over the full benchmark grid) |
 | Full-Set Engineer | **Luna** |
 
-Metric comparison itself is deterministic — the orchestrator computes it. The critic
+Metric comparison itself is deterministic; the orchestrator computes it. The critic
 only judges "worth more compute or not."
 
-#### `ACoder` — the unified interface
+#### `ACoder` (the unified interface)
 
 The paper wraps all seven agents above into **one function**:
 
@@ -199,16 +199,16 @@ The paper wraps all seven agents above into **one function**:
 h, E, C, d, r  =  ACoder(G, h)
 ```
 
-§3.3 calls `ACoder` per candidate — it never orchestrates the seven agents itself.
+§3.3 calls `ACoder` per candidate; it never orchestrates the seven agents itself.
 Keep this boundary; it buys four things in the implementation:
 
 - the evolution loop is `for h in H_k: result = ACoder(G, h)`, nothing more
 - the orchestrator has **one** action type for "evaluate an idea", not seven
 - retry and failure handling live at a single boundary
-- one Codex session lifecycle per `ACoder` call — fresh session per idea,
-  `exec resume` within its engineering sub-loop — maps exactly onto one invocation
+- one Codex session lifecycle per `ACoder` call (fresh session per idea,
+  `exec resume` within its engineering sub-loop) maps directly onto one invocation
 
-#### [MOD] Subset design — Opus decides, per problem
+#### [MOD] Subset design (Opus decides, per problem)
 
 Different papers need different subsets, so this is a judgment call, not a constant.
 One cheap Opus call at Stage 0, with dataset statistics, the metric, and the paper's
@@ -216,13 +216,13 @@ own evaluation protocol as input. It returns either a subset definition or a ref
 
 The decisive question it must answer: **can the subset distinguish a plausible
 improvement from seed noise?** If the expected effect size is smaller than
-subset-level variance, the subset is worse than useless — the Subset Critic will prune
+subset-level variance, the subset is worse than useless because the Subset Critic will prune
 good ideas on noise, silently and irreversibly.
 
 | Verdict | Meaning |
 |---|---|
 | `subset: <definition>` | With the grouping, size, and the reasoning for both |
-| `no_subset` | Data too small or metric too noisy — **skip straight to full-set** |
+| `no_subset` | Data too small or metric too noisy; **skip straight to full-set** |
 
 `no_subset` is a legitimate and expected outcome on small datasets. It costs more
 compute per idea; it does not cost you good hypotheses.
@@ -230,7 +230,7 @@ compute per idea; it does not cost you good hypotheses.
 #### [MOD] Reproducibility by construction
 
 The paper prompts its Coding Agent *during* experimentation to emit self-contained,
-reproducible scripts — which is why score verification passed 49/49 with no post-hoc
+reproducible scripts, which is why score verification passed 49/49 with no post-hoc
 repair. `prompts/implement.md` must require, every time:
 
 - one self-contained entry script plus the exact command to run it
@@ -242,11 +242,11 @@ repair. `prompts/implement.md` must require, every time:
 
 | Paper agent | Model |
 |---|---|
-| Idea Evolver `AEvolve` | **Opus 5** — reads traces R<k, **Good and Bad alike** |
+| Idea Evolver `AEvolve` | **Opus 5** (reads traces R<k, **Good and Bad alike**) |
 | Exploration/exploitation mix | orchestrator: 1 evolved + 1 unevaluated seed by descending novelty |
 | Selector Agent `ASelector` | **Opus 5** → h_best |
 
-Traces must be **compact by construction** — Luna summarises each run into short JSON
+Traces must be **compact by construction**: Luna summarises each run into short JSON
 (what changed, metrics, failure reason). Opus never reads a raw log.
 
 This stage is 45.4% of the paper's cost and where the gains come from. Everything
@@ -258,7 +258,7 @@ else serves it.
 |---|---|
 | Ablation Planner | **Opus 5** |
 | Ablation Coding Agent | **Luna** |
-| **Ablation Critic** `AAblCritic` → `Good`/`Refine` | **Opus 5 — non-negotiable**. Paper: "is the component breakdown clean?" = attribution **and** pruning of components that contribute nothing |
+| **Ablation Critic** `AAblCritic` → `Good`/`Refine` | **Opus 5 (non-negotiable)**. Paper: "is the component breakdown clean?" = attribution **and** pruning of components that contribute nothing |
 | Full-Set Engineering Agent `AFullEng` | **Luna** |
 | Result Comparison Agent | orchestrator (deterministic); **Opus 5** adjudicates ties |
 
@@ -269,7 +269,7 @@ the proposed architecture. A weaker model accepts that gain and you publish an a
 Build every component behind a feature flag during §3.2, so ablations are config
 switches rather than new code.
 
-#### The re-execution loop — do not omit this
+#### The re-execution loop (do not omit this)
 
 The paper: *"When an update occurs, ScientistTwo re-executes the ablation planning
 phase on the updated candidate."*
@@ -287,7 +287,7 @@ plan ablations -> run them -> Ablation Critic
 Bounded by `ablation_refinement` = 1, so at most one re-execution.
 
 **Why it matters:** without the loop-back, `AFullEng` produces a refined idea that
-never receives its own ablation — so the attribution verdict you ship describes the
+never receives its own ablation, so the attribution verdict you ship describes the
 **superseded** idea, not the one in your results. That silently voids the single most
 valuable check in the pipeline.
 
@@ -295,7 +295,7 @@ valuable check in the pipeline.
 
 | Paper agent | Model | |
 |---|---|---|
-| ~~Initial Drafter (PaperOrchestra)~~ | — | **[MOD] dropped** |
+| ~~Initial Drafter (PaperOrchestra)~~ | n/a | **[MOD] dropped** |
 | **[MOD] Report Assembler** | **Luna** (Codex) | ~3pp markdown. **Tables rendered by code** |
 | Peer-Reviewer `AReviewer` | **Sonnet 5.5** via ScholarPeer | Reviews the report; weaknesses + score 1–10; **< 8 triggers rebuttal** (paper threshold) |
 | Rebuttal Planner `ARebPlan` | **Opus 5** | → N_t supplementary experiments |
@@ -304,7 +304,7 @@ valuable check in the pipeline.
 
 Review is kept because it is a **method-improvement engine**, not writing polish.
 Table 6 of the paper shows review-driven refinement turning LFR-Engram into
-FCD-Engram — a genuinely better method (0.897 → 0.916).
+FCD-Engram, a genuinely better method (0.897 → 0.916).
 
 The reviewer reads the same technical report that eventually lands on your desk.
 No extra artifact is produced.
@@ -326,7 +326,7 @@ grounding and only 20 requests/model/day, so there the backend falls back to our
 **The reviewer critiques the work, not the writing.** A cheap model assembles the report,
 so `prompts/review.md` must state explicitly: judge the method, the evidence, the
 controls, the attribution, and what is missing. **Ignore prose quality, structure,
-formatting and presentation entirely** — those are artifacts of a cheap assembler and
+formatting and presentation entirely**; those are artifacts of a cheap assembler and
 are not the object under review. A review that spends itself on wording produces
 rebuttal experiments that fix nothing.
 
@@ -336,12 +336,12 @@ rebuttal experiments that fix nothing.
 |---|---|
 | Meta-Review Agent `AMeta` → `Accept`/`Refine` | **Opus 5** |
 | `AFullEng` refinement | **Luna** |
-| **Result Comparison → strictly superior?** | orchestrator — **hard gate, keep exactly** |
+| **Result Comparison → strictly superior?** | orchestrator (**hard gate, keep exactly**) |
 
 **[MOD]** Set the bar at "worth a researcher's time to read", not the paper's ICLR-8.
 You are the real review.
 
-#### Both branches — the positive one was missing
+#### Both branches (the positive one was missing)
 
 ```
 Meta-Review -> Accept  -> finalise. Done.
@@ -355,7 +355,7 @@ Meta-Review -> Accept  -> finalise. Done.
             1. ablation planning + execution   (the idea changed; old ablations
                                                  describe a method you no longer have)
             2. report assembly
-            3. review cycle (fresh review round — new artifact)
+            3. review cycle (fresh review round, new artifact)
 ```
 
 Bounded by `meta_refinement` = 1, so the whole downstream re-run happens at most once.
@@ -376,7 +376,7 @@ exactly this reason.
 
 ---
 
-## 5. [MOD] Ingestion — a cached service, not a phase
+## 5. [MOD] Ingestion (a cached service, not a phase)
 
 Called **on demand** by §3.1 (0.5, novelty), Stage V, and §3.3. Never a batch job.
 
@@ -408,7 +408,7 @@ DOI -> cache hit? return
 
 **Two-tier retrieval.** Discovery returns hundreds of abstracts for free; only the
 ~20–30 Opus selects ever get downloaded and parsed. This also makes rate-limiting a
-non-issue — tens of papers over weeks, not hundreds in an afternoon.
+non-issue: tens of papers over weeks, not hundreds in an afternoon.
 
 **Resolve order matters.** Steps 1–3 are free, legal, and give better text than any
 PDF extraction. Unpaywall in particular catches a large fraction of apparently
@@ -419,9 +419,9 @@ provides an institutional token (`ELSEVIER_INSTTOKEN`). On campus, institutional
 IP-based; ScienceDirect blocks automated browsers.
 
 **Seed warm start:** the target paper + its direct references (~20–30) at Stage 0.
-These double as the ingestion test set — you already know what those tables say.
+These double as the ingestion test set, since you already know what those tables say.
 
-### Table validation — deterministic, not a model
+### Table validation (deterministic, not a model)
 
 | Check | How |
 |---|---|
@@ -437,7 +437,7 @@ a VLM spot-check via `codex exec -i` (crop the table region, pass the extracted 
 ### Figures
 
 1. Extract all captions (Docling, free text)
-2. Caption triage decides which figures are worth looking at — typically 1–2 of 6
+2. Caption triage decides which figures are worth looking at (typically 1–2 of 6
 3. **Codex** (`codex exec -i`) for the bulk (triage, trend reading, figure typing)
 4. **Opus 5 by hand** for the 5–10 architecture diagrams that actually motivate an idea
 
@@ -449,10 +449,10 @@ supplementary, or read it yourself.
 
 ---
 
-## 5b. [MOD] Tool registry — dynamic action space
+## 5b. [MOD] Tool registry (dynamic action space)
 
 Adopted from iBioGenie (Chen et al. 2026, iCloudBiofoundry). Their key design point:
-**never load every tool into the agent's context** — discover, inspect, invoke on demand.
+**never load every tool into the agent's context**; discover, inspect, and invoke on demand.
 They run ~30 tools/databases this way.
 
 `tools/registry.json`, one entry per tool (real entry):
@@ -471,13 +471,13 @@ They run ~30 tools/databases this way.
 }
 ```
 
-**Ideation reads only `registry.py index`** (id, one line, GPU) — ~10 tokens per tool.
+**Ideation reads only `registry.py index`** (id, one line, GPU), costing ~10 tokens per tool.
 Discover among registered tools with `registry.py search <words>`, inspect with `show`
 (contract + recent run/repair history), run with `invoke` (every run logged to
 `tools/history.jsonl`; two consecutive failures quarantine the tool for repair).
 Registered now (all fixture-validated): MMseqs2 clustering, the NLI classifier (kept as an
 optional judge), UniProt and AlphaFold DB fetchers, the structure index, and three
-synthetic-biology standards adapters — `seq_standards` (GenBank / EMBL / FASTA / SwissProt
+synthetic-biology standards adapters: `seq_standards` (GenBank / EMBL / FASTA / SwissProt
 read, write and convert, plus NCBI fetch by accession), `sbol3_io` (SBOL3 read, write and
 validate, so a design leaves the pipeline in the interchange standard other tools accept) and
 `igem_rfc` (BBF RFC[10] / RFC[12] / RFC[25] assembly-standard compliance: forbidden and
@@ -507,22 +507,22 @@ idea requires tool T
 ```
 
 **The validation step is mandatory.** An unvalidated tool that runs but produces
-subtly wrong output is the same failure class as a silently mis-parsed table — it
+subtly wrong output is the same failure class as a silently mis-parsed table; it
 corrupts everything downstream and reports no error. Every adapter ships with a
 fixture whose correct output is known.
 
 **Infeasible is a legitimate verdict.** A 15B-parameter model does not fit your
 hardware. The idea gets status `infeasible`, stays in `traces/` with the reason, and
-feeds the Idea Evolver like any other failure — the Evolver can then propose a variant
+feeds the Idea Evolver like any other failure, so the Evolver can then propose a variant
 that does fit.
 
-### `BACKLOG.md` — the compute-blocked queue
+### `BACKLOG.md` (the compute-blocked queue)
 
 Every `infeasible` idea is **also** appended to `BACKLOG.md` at the project root, so
 it is one file away when you get cluster access. Never buried in a trace directory.
 
 ```markdown
-## h7 — <idea title>
+## h7: <idea title>
 - **Blocked by:** needs ~24 GB VRAM; no variant under 6 GB preserves the mechanism
 - **Logged:** 2026-11-02, evolution round 2
 - **Would need:** 1x A100 40GB, est. 6h
@@ -532,12 +532,12 @@ it is one file away when you get cluster access. Never buried in a trace directo
 ```
 
 The orchestrator appends on every `infeasible` verdict. Two rules: never delete an
-entry, and always record whether a scaled-down variant was tried — that is what tells
+entry, and always record whether a scaled-down variant was tried; that is what tells
 you later whether the idea failed on merit or only on hardware.
 
 ---
 
-## 6. [MOD] Stage V — claim verification
+## 6. [MOD] Stage V (claim verification)
 
 Runs wherever a claim is made: mechanism mining, novelty check, ideation, rebuttal.
 
@@ -561,9 +561,9 @@ real title, resolving DOI, fabricated claim.* Checking that a citation exists do
 
 | Claim type | Acceptable evidence |
 |---|---|
-| Quantitative ("X achieves Y on Z") | **Table or text only** — never figure-derived |
-| Methodological ("X uses mechanism M") | Text, or figure + caption — flagged lower confidence |
-| Mechanism inspiration (§3.1 mining) | Figure + caption acceptable — motivates, does not ground |
+| Quantitative ("X achieves Y on Z") | **Table or text only** (never figure-derived) |
+| Methodological ("X uses mechanism M") | Text, or figure + caption (flagged lower confidence) |
+| Mechanism inspiration (§3.1 mining) | Figure + caption acceptable (motivates, does not ground) |
 
 ### The judge and its calibration
 
@@ -597,16 +597,16 @@ across domains than SciFact-trained models, while the premise stays short and on
 | Loop | Budget |
 |---|---|
 | Limitation extraction | 16 rounds |
-| `N_seed` — seed pool size | **10** (see note) |
-| `N₀` — ideas run in round 0 | **2** seeds (no evolved ideas exist yet) |
-| Ideas per evolution round | 2 — one unevaluated seed + one evolved |
+| `N_seed` (seed pool size) | **10** (see note) |
+| `N₀` (ideas run in round 0) | **2** seeds (no evolved ideas exist yet) |
+| Ideas per evolution round | 2 (one unevaluated seed + one evolved) |
 | Evolution rounds | max 4, early stop at 4 successes |
 | Engineering refinement per idea | max 2 |
 | Ablation-driven refinement | max 1 |
 | Peer review | **[MOD] 1 round** (paper allows 2) |
 | Review-driven refinement | max 1 |
 | **[MOD]** Discovery candidates per round | ≤150 abstracts |
-| **[MOD]** `seed_generations` — candidates written in the novelty loop | max 25 |
+| **[MOD]** `seed_generations` (candidates written in the novelty loop) | max 25 |
 
 **Why 1 review round, not 2:** the paper's own held-out evaluator (Stanford Agentic
 Reviewer) *dropped* from 73.5% → 69.4% acceptance at round 2, while the in-distribution
@@ -617,14 +617,14 @@ Zero successes after round 4 → terminate, as the paper specifies.
 
 **On `N_seed` = 10.** The paper names `N_seed` but gives no value in the main text or
 A.2, so this is ours. Its budget consumes 5 seeds (2 in round 0, then 1 per round for
-3 rounds); 10 gives the Evolver a real pool to draw from while costing nothing —
+3 rounds); 10 gives the Evolver a real pool to draw from while costing nothing:
 generating seed ideas is text, not experiments.
 
 **The binding constraint is experiments, not ideas.** 2 candidates × 4 rounds = **at
 most 8 evaluated ideas**, which is exactly the paper's budget. Each costs a subset run
 (3050, unlimited) plus a full-set run if promoted, plus up to 2 engineering reruns.
 On ~30 GPU-hr/week expect **2–4 weeks for a full evolution cycle**. If that proves too
-slow, cut `evolution_rounds` to 3 — do not cut the seed pool, which is free.
+slow, cut `evolution_rounds` to 3; do not cut the seed pool, which is free.
 
 ---
 
@@ -651,21 +651,21 @@ project/data/
 - Stage 0 groups by the domain's leakage criterion and assigns **whole groups**; the
   test groups are moved out of the workspace by **you**, manually, once.
 - Codex sees IDs and hashes, never labels. Any idea that needs test labels mid-run is
-  a spec violation by construction — it cannot even run.
+  a spec violation by construction; it cannot even run.
 - Final evaluation is a **single manual step**: you mount the holdout, run the scoring
   script, verify `SHA256SUMS` is unchanged, record the number.
 - If the hash changed, the result is void. No discussion.
 
 ### Baseline reproduction: defined tolerance, defined failure
 
-A fixed percentage is the wrong instrument — it is blind to context. A 3% gap on a
+A fixed percentage is the wrong instrument because it is blind to context. A 3% gap on a
 noisy metric can be fine; a 0.5% gap on a deterministic one can mean a real bug.
 
 **Opus 5 adjudicates**, with the paper in context. It weighs:
 
 - Does the paper report seed variance? Is the gap inside it?
 - Is the metric inherently noisy, or should it be near-deterministic?
-- Is the gap in a **suspicious direction** — reproduction *better* than published is a
+- Is the gap in a **suspicious direction**? Reproduction *better* than published is a
   red flag for leakage or a protocol difference, not good news
 - Does the gap concentrate in one split/subset, or is it uniform?
 - Are there known environment differences (library version, hardware, precision)?
@@ -675,20 +675,20 @@ It returns one of three verdicts, logged with reasoning:
 | Verdict | Then |
 |---|---|
 | `reproduced` | Proceed. The gap and its explanation go into STATE.json |
-| `uncertain` | **Human gate** — Opus states what it cannot resolve and what it would need |
+| `uncertain` | **Human gate** (Opus states what it cannot resolve and what it would need) |
 | `failed` | **STOP at Stage 0.** Ask the user |
 
 The one hard rule stands: **never proceed on a number you could not reproduce.** If
 the verdict is `failed`, the pipeline halts rather than trying to improve on a
 baseline it does not actually have. That is a research problem, not a pipeline one.
 
-1. **Split by the domain's leakage criterion, whole groups per split** — sequence
+1. **Split by the domain's leakage criterion, whole groups per split** (sequence
    identity for proteins, subject/site for clinical, scaffold for molecules, time for
    forecasting. Random splits are the single most likely source of a beautiful number
    that means nothing. Opus reviews this code specifically.
 2. **Test set locked at Stage 0, touched once**, at the very end. Everything iterates
    on validation.
-3. **Multiple seeds, report mean ± std.** Small dataset — a single-seed 1–2% gain is noise.
+3. **Multiple seeds, report mean ± std.** On a small dataset, a single-seed 1–2% gain is noise.
 4. **Attribution ablations in both directions:** your mechanism without the training
    tricks, and the tricks without your mechanism.
 5. **Numbers never pass through a language model.** Code reads the cell; the model
@@ -704,7 +704,7 @@ baseline it does not actually have. That is a research problem, not a pipeline o
 | | Cost | For |
 |---|---|---|
 | Claude Pro | **have it** | Opus 5 orchestrator; Sonnet 5.5 for ScholarPeer |
-| Codex CLI | **have it** — `Logged in using ChatGPT` | Luna, incl. the claim judge. Fallback: `codex login --with-api-key`, ~$20 |
+| Codex CLI | **have it** (`Logged in using ChatGPT`) | Luna, incl. the claim judge. Fallback: `codex login --with-api-key`, ~$20 |
 | Kaggle API token | free | full-set runs >6 GB |
 | NCBI E-utilities key | free, 2 min | 10 req/s instead of 3 |
 | Semantic Scholar key | free, optional | **in `.env`** |
@@ -717,7 +717,7 @@ No key needed: Unpaywall (email in the request), OpenAlex, arXiv, bioRxiv, Europ
 Figures need no Google key: `codex exec -i <image>` accepts images, so Codex handles figure
 triage and VLM reads itself.
 
-**Environment — no root required.** `./install.sh` creates it: a `.venv` by default, or a
+**Environment (no root required).** `./install.sh` creates it: a `.venv` by default, or a
 micromamba env with `--micromamba` (which also brings `mmseqs2`, the one dependency pip cannot
 supply). Every entry point then resolves the interpreter through `scripts/_env.sh`, in order:
 `$BIOTO_PYTHON` → `.venv` → a conda/micromamba env named `$BIOTO_ENV` → the active `python3`.
@@ -727,22 +727,22 @@ including the macOS differences (bash 3.2, no `timeout`, no `setsid`): `SETUP.md
 Keys live in `.env` (`.env.example` is the template; the older `keys.env` is still read):
 Unpaywall email, NCBI, Semantic Scholar, Kaggle, `GEMINI_API_KEY`, `WILEY_API_KEY`; optional
 `INSTITUTION_LOGIN_URL`, `INSTITUTION_PROXY_PREFIX`. Loaded with `python-dotenv`, never
-overriding a variable already in the environment. **Every one of them is optional** — the
+overriding a variable already in the environment. **Every one of them is optional**; the
 pipeline installs and self-checks with an empty `.env`; each absent key costs a named capability,
 not a crash. No HuggingFace token is needed (every model downloaded is public), and no Elsevier
 key is read by any code (ScienceDirect full text needs an institutional token most libraries do
 not issue; the browser session in `login.py` covers that case instead).
 
-**Compute is per machine, not per problem** — `config/compute.json`, resolved by
+**Compute is per machine, not per problem** (`config/compute.json`, resolved by
 `scripts/compute.py` and checked by `scripts/doctor.sh` before any launch step:
 `local_gpu` when torch sees CUDA, else `kaggle` when credentials exist (16 GB, ~30 GPU-h/week,
-free — a first-class route, not a fallback), else `cpu`, where every stage except experiments
+free, a primary route rather than a fallback), else `cpu`, where every stage except experiments
 still runs. It is deliberately separate from `problem.json`, which describes the research problem
 and is hash-locked.
 
 **No Docker, no GROBID.** Docling (pure pip) covers sections, captions and tables;
 references come structured from OpenAlex/Crossref by DOI, which beats parsing them
-out of a PDF. `zotero/translation-server` is **deferred** — it only serves the
+out of a PDF. `zotero/translation-server` is **deferred** because it only serves the
 paywalled tail, so measure that tail on your first ~30 papers before deciding. If
 needed later: `micromamba install -c conda-forge nodejs`, still no root.
 
@@ -762,7 +762,7 @@ needed later: `micromamba install -c conda-forge nodejs`, still no root.
 Table cross-validation uses **docling vs pdfplumber** (both installed) rather than
 camelot, which wants ghostscript and therefore root.
 
-No `openai` SDK and no `google-generativeai` — Luna is reached through the Codex CLI,
+No `openai` SDK and no `google-generativeai`; Luna is reached through the Codex CLI,
 figure vision via `codex exec -i`, Sonnet through the Claude Code CLI.
 
 **Optional:** Zotero + Better BibTeX auto-export to JSON (then the pipeline reads the
@@ -775,15 +775,15 @@ login; ~$20 of OpenAI credit is the fallback only if that tier refuses `exec`.
 
 ---
 
-## 10. Build order — status 2026-10-10
+## 10. Build order (status 2026-10-10)
 
 | # | Step | Status |
 |---|---|---|
 | 1 | Ingestion service (arXiv LaTeX, Europe PMC XML, PDF; references by DOI) | **built, tested** on real papers |
 | 2 | Orchestrator skeleton (state, Listing 1, gates, driver, dashboard) | **built**; driver flags verified with real calls; first live run pending |
 | 3 | Stage 0 (baseline, protocol lock, holdout, splits) | **tools built + tested**; needs your target paper |
-| 4 | Stage V — Codex claim judge, calibrated on SciFact | **built, calibrated** (§6) |
-| 5 | §3.1–3.4 — one cycle on a deliberately simple idea | 30 prompts in `prompts/`, all final |
+| 4 | Stage V: Codex claim judge, calibrated on SciFact | **built, calibrated** (§6) |
+| 5 | §3.1–3.4: one cycle on a deliberately simple idea | 30 prompts in `prompts/`, all final |
 | 6 | §3.5–3.6 + audits | prompts + checkers built; ScholarPeer reviewer built and validated on a reduced run |
 
 Do not build review before evolution. If the evolution loop does not work, review has
@@ -791,9 +791,9 @@ nothing to review.
 
 ---
 
-## 11. Deliverable — what the final report must contain
+## 11. Deliverable: what the final report must contain
 
-1. The idea, stated precisely — mechanism, not marketing
+1. The idea, stated precisely (mechanism, not marketing)
 2. Baseline reproduction: your numbers vs the paper's published, gap explained
 3. Main results: all metrics, all splits, mean ± std across seeds
 4. Ablation table: each component added one at a time
@@ -802,7 +802,7 @@ nothing to review.
 6. **Failure log**: every idea tried and rejected, with trace and reason
 7. Reproduction instructions: exact command, file, checkpoint
 
-Item 6 is the one people discard and shouldn't — the limitations and discussion
+Item 6 is the one people discard and shouldn't: the limitations and discussion
 sections of your eventual paper come almost entirely from knowing what didn't work,
 and §3.3 generates it for free.
 
@@ -831,7 +831,7 @@ Kept **[MOD]**s, each with its reason: multi-seed mean±std (paper's example rep
 report not manuscript; 1 review round; Opus/Codex split instead of Gemini/Claude Code; human
 plausibility gate; Stage V claim verification; mechanism mining; leakage-aware splits; encrypted holdout.
 
-### Adopted from IdeaScientist (arXiv:2610.04074) — inside ScientistTwo's stages, not replacing them
+### Adopted from IdeaScientist (arXiv:2610.04074), inside ScientistTwo's stages
 - **Proposal-blind derivation** frozen before ideation; novelty is scored against it
   ("mechanism non-obviousness") as well as against retrieved papers. Fresh session = genuinely blind.
 - **Innovator fields** in the idea schema: source inspiration, mapping, key assumption, closest
@@ -851,7 +851,7 @@ later paper B that improved on A), runs §3.1 on A in an isolated workspace (`ev
 excluded) and ask_paper, stops at `STOP_AT_STAGE=3.1-gate`, then has Gemini judge whether our
 seeds reach B's mechanism. Operations: `eval/retro/README.md`.
 
-### Dynamic action space (iBioGenie) — corrected
+### Dynamic action space (iBioGenie, corrected)
 The first build was a static, hand-filled registry. Now: `tool_catcher.py` discovers unregistered
 tools (bio.tools, HuggingFace, GitHub, bioconda) → Opus picks → `prompts/tool_add.md` (Codex:
 resource gate, isolated env, adapter, known-answer fixture) → `registry.py add` (re-runs the fixture,
@@ -861,19 +861,19 @@ it is fetched only when an idea needs it (its adapter remains as the reference t
 
 ---
 
-## Appendix — Opus budget management
+## Appendix: Opus budget management
 
 Biggest consumers, in order, and their mitigations:
 
 | Consumer | Mitigation |
 |---|---|
 | Reading full texts in §3.1 | **Luna writes mechanism cards; Opus reads cards.** Cuts this ~90% |
-| Idea evolution reading traces | Traces compact by construction — Luna summarises logs to short JSON |
+| Idea evolution reading traces | Traces compact by construction (Luna summarises logs to short JSON) |
 | Abstract selection | ~150 × 350 tok ≈ 50K tokens per round. One modest call |
 | Limitation loop (16 rounds) | Each round small |
 
 **The compute bottleneck paces the pipeline, not the LLM.** Four evolution rounds
-cannot run in one week — each needs full-set experiments against a 30 GPU-hr/week
+cannot run in one week, since each needs full-set experiments against a 30 GPU-hr/week
 quota. Opus usage therefore spreads naturally across many weekly windows.
 
 Run `/usage` in Claude Code to see actual consumption. Measure after round 1 and

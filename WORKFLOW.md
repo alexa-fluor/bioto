@@ -1,4 +1,4 @@
-# Operations — how the pipeline actually runs
+# Operations: how the pipeline runs
 
 Companion to `PIPELINE.md` (the methodology). This file is the wiring, as built and tested
 on this machine on 2026-10-10. Everything here exists; anything not yet run for real is marked.
@@ -9,7 +9,7 @@ on this machine on 2026-10-10. Everything here exists; anything not yet run for 
 
 | Process | Binary | Auth | Job |
 |---|---|---|---|
-| Orchestrator + every judgment | `claude` 2.1.296, model **`claude-opus-5`** | Claude Pro | Selection, critics, attribution — never Opus 5.5 (its bio classifier can block this work) |
+| Orchestrator + every judgment | `claude` 2.1.296, model **`claude-opus-5`** | Claude Pro | Selection, critics, attribution (never Opus 5.5, since its bio classifier can block this work) |
 | Implementation | `codex` 0.161.0 | ChatGPT login | Code, experiments, mechanism cards, trace summaries, paper reading, abstract decomposition, audits, claim judging (`scripts/judge.py`) |
 | Reviewer | `scripts/scholarpeer.py` | Claude Pro | Sonnet 5.5 (`claude-sonnet-5-5`) with WebSearch/WebFetch, one fresh headless session per step; the only place Sonnet runs |
 
@@ -67,7 +67,7 @@ dossier and calls `scripts/max_call.sh`, a separate max-effort session (§6).
 
 ---
 
-## 4. Usage design — measured, not assumed
+## 4. Usage design (measured, not assumed)
 
 Two tiny real calls (2026-10-10) established: `claude-opus-5` resolves; a stripped session's
 prefix is ~4K tokens; the cache TTL is **1 hour**; a **brand-new session reads the shared
@@ -121,13 +121,13 @@ Sessions: fresh per idea; `--resume` only inside one idea's engineering loop (ma
 
 Heavy models: Stage 0 precompute only, cached to disk; fp16 is mandatory on ~5.5 GB
 (650M-class fits in fp16, 3B-class does not → Kaggle or `infeasible`). `HF_HOME=./cache/hf`
-is set by the wrapper — without it downloads fail inside the sandbox and look like network errors.
+is set by the wrapper; without it, downloads fail inside the sandbox and look like network errors.
 Kaggle sessions cap at 12 h: checkpoint; push results as a Kaggle Dataset. (No Kaggle
-launcher script exists yet — listed as an open item in README.md.)
+launcher script exists yet (listed as an open item in README.md).)
 
 ---
 
-## 6. High-stakes verdicts — dossiers + `max_call.sh`
+## 6. High-stakes verdicts (dossiers + `max_call.sh`)
 
 ```bash
 python scripts/dossier.py attribution <id> --baseline B/results.json --candidate C/results.json --ablation A*/results.json
@@ -137,7 +137,7 @@ scripts/max_call.sh <call> prompts/<p>.md state/dossiers/<file>.md schemas/verdi
 ```
 
 The attribution dossier's **WHAT ELSE CHANGED** table is computed from the two configs, not
-written by a model — it flags training-level keys (EMA, label smoothing, width, LR, epochs…),
+written by a model. It flags training-level keys (EMA, label smoothing, width, LR, epochs…),
 which is exactly what the paper's Ablation Critic caught (+4.45% from EMA + label smoothing).
 `max_call.sh` refuses any prompt still marked `status: DRAFT`. `CALL_EFFORT=high` overrides
 max (used for the blind derivation).
@@ -162,7 +162,7 @@ falls back to our own search. The report must be `.md`; PDFs are refused.
 
 ## 7. Dashboard contract
 
-`dashboard.html` (served by `serve.sh`; `BIND=0.0.0.0` to let others on your network watch —
+`dashboard.html` (served by `serve.sh`; set `BIND=0.0.0.0` to let others on your network watch,
 `keys.env`, `data/`, `.claude/` are never served) reads, every 5 s:
 
 | File | Shown as |
@@ -172,14 +172,14 @@ falls back to our own search. The report must be `.md`; PDFs are refused.
 | `STATE.json` → `ideas`, `claims`, `log`, `pending_human` | idea lineage, evidence, events, the gate panel |
 | `state/usage.jsonl` | Opus steps, list-price equivalent, % input from cache, cost per stage |
 | `tools/registry.json` | registered tools and their validation status |
-| `logs/{discovery,fetch,toolsearch}_failures.jsonl` | fetch failures — informational only, never change the path |
+| `logs/{discovery,fetch,toolsearch}_failures.jsonl` | fetch failures (informational only; never change the path) |
 
 Writers: `state.py activity` (Opus, first command of every step), `codex_run.sh` and
 `max_call.sh` (automatically), `state.py job` (experiments), `driver.sh` (waiting).
 
 ---
 
-## 8. Permissions — two layers
+## 8. Permissions (two layers)
 
 | File | Binds | Denies |
 |---|---|---|
@@ -235,14 +235,14 @@ interactive session can, which is what writing the prompts together needs.
 |---|---|
 | `current_stage` | `0-setup`, `3.1-mining`, `3.1-limitations`, `3.1-seeds`, `3.1-gate`, `3.2`, `3.3-evolve`, `3.3-select`, `3.4`, `3.5`, `3.6`, `audit` |
 | `run_status` | `running` · `human` · `done` |
-| `next_action` | `{type, spec}` — type sets the next step's effort |
+| `next_action` | `{type, spec}`, where type sets the next step's effort |
 | `budgets` | PIPELINE.md §7 (limitation 16, seed_generations 25, evolution 4, successes 4, engineering 2, ablation 1, review 1, meta 1, discovery 150) |
 | `ideas` | id, origin (seed/evolved/refined), parent, revision, novelty, status, claims, traces |
 | `claims` | text, cited DOI, type, span, judge label/confidence/reason, status |
 | `activity`, `jobs` | dashboard: what is happening now, running jobs |
 | `ingested`, `traces`, `best`, `pending_human`, `log` | as named |
 
-Idea statuses — none mean deletion: `seed`, `not_novel`, `rejected_human`, `evaluating`, `engineering`,
+Idea statuses (none mean deletion): `seed`, `not_novel`, `rejected_human`, `evaluating`, `engineering`,
 `good`, `bad`, `infeasible`, `best`, `superseded`, `pruned_unsupported`.
 Never prune `traces/`: the Evolver reads every trace, Good and Bad, and the failure log is a
 deliverable.
@@ -255,13 +255,13 @@ deliverable.
 |---|---|
 | Execution and extraction (Codex) | card, implement, summarise, report, audit, spec_check, read_paper, decompose_abstracts, judge_claim, tool_add, tool_repair |
 | Ideation (Opus) | mechanism_queries, transfer, limitations, limitation_verify, seed_ideas, novelty_check, blind_derivation, evolve, ablation_plan, rebuttal_plan |
-| Judgment — the evidence standards (Opus) | baseline, subset_design, subset_critic, fullset_critic, ablation_critic, selector, meta_review |
+| Judgment: the evidence standards (Opus) | baseline, subset_design, subset_critic, fullset_critic, ablation_critic, selector, meta_review |
 | Orchestration and review | step, review |
 
 The seven judgment prompts encode the evidence standards that make irreversible calls, so they
 are written with the researcher rather than generated. A prompt may be marked `status: DRAFT`
 while that conversation is unfinished; `max_call.sh` refuses to run one, and the orchestrator
-opens a human gate instead. All thirty are currently final — `./bioto check` reports any that
+opens a human gate instead. All thirty are currently final (`./bioto check` reports any that
 are not.
 
 ---

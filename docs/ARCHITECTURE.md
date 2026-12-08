@@ -9,13 +9,12 @@ The design is not ours alone. The stage structure and its critic loop follow **S
 (Nam et al., arXiv:2609.19644); the dynamic tool registry follows **iBioGenie** (Chen et al.
 2026); the proposal-blind derivation, innovator fields and structure index follow
 **IdeaScientist** (arXiv:2610.04074); the literature-aware reviewer follows **ScholarPeer**
-(Goyal et al., arXiv:2601.22638). What is ours is the biology rigor layered on top —
+(Goyal et al., arXiv:2601.22638). On top of those, we added biology-specific safeguards:
 homology-aware splits, verbatim claim verification, and the structural guarantees in §3.
 
-One sentence first, because it explains every other decision: **everything durable lives on
-disk, and each step of reasoning runs in a brand-new model session that reads it.** There is no
-long-lived agent holding context. That makes a run resumable, auditable, and roughly 50x cheaper
-than babysitting it from one conversation.
+The core design principle is simple: **everything durable lives on disk, and each reasoning step
+runs in a fresh model session that reads it.** There is no long-lived agent holding context, which
+makes runs resumable, auditable, and roughly 50x cheaper than keeping one conversation open.
 
 ---
 
@@ -43,7 +42,7 @@ Three unattended processes. None of them reasons; they decide *when* to call som
 
 ```mermaid
 flowchart TB
-    subgraph disk["state/ — the only durable memory"]
+    subgraph disk["state/ (the only durable memory)"]
         STATE["STATE.json<br/>stage · ideas · claims · budgets · jobs"]
         ART["artifacts/ · verdicts/ · needs_human/<br/>dossiers/ · usage.jsonl"]
     end
@@ -82,8 +81,8 @@ Why it is shaped like this:
 
 ## 2. Research loop
 
-ScientistTwo's stages. Every stage has the same shape — **critic → accept | refine (bounded) |
-prune** — and the orchestrator owns that control flow; agents only answer one question each.
+ScientistTwo's stages. Every stage follows the same loop (**critic → accept | refine (bounded) |
+prune**), and the orchestrator owns that control flow while agents answer one question at a time.
 
 ```mermaid
 flowchart LR
@@ -117,9 +116,9 @@ flowchart LR
     META -->|"Accept"| AUD
 ```
 
-The two loop-backs are not decoration. Without them a refinement ships the **superseded**
-idea's attribution verdict — the single most valuable check in the pipeline, silently voided.
-Each is bounded to one re-execution.
+Without these two loop-backs, a refinement would ship the **superseded** idea's attribution
+verdict, quietly invalidating the most important check in the pipeline. Each loop-back is capped
+at one re-execution.
 
 ## 3. Evidence path
 
@@ -128,13 +127,13 @@ shell.
 
 ```mermaid
 flowchart TB
-    subgraph claims["Stage V — no claim without verified evidence"]
+    subgraph claims["Stage V: no claim without verified evidence"]
         C["claim + cited DOI"] --> ING["ingest.py<br/>arXiv LaTeX → EuropePMC XML → Unpaywall<br/>→ Crossref → Wiley TDM → browser session"]
         ING --> MD["cache/KEY/paper.md + tables/*.csv<br/>raw PDF stays in source/, no prompt reads it"]
         MD --> SPAN["Codex quotes a span"]
         SPAN --> PROOF["spans.py<br/>is it VERBATIM?"]
         PROOF -->|"no"| STRUCK["struck: fabricated or misattributed"]
-        PROOF -->|"yes"| JUDGE["judge.py — Codex, ephemeral,<br/>sees ONLY span + claim"]
+        PROOF -->|"yes"| JUDGE["judge.py (Codex, ephemeral,<br/>sees ONLY span + claim)"]
         JUDGE --> V{"label"}
         V -->|"supported"| OK["usable"]
         V -->|"not_addressed"| STRUCK
@@ -149,9 +148,9 @@ flowchart TB
     end
 ```
 
-- The model that **writes** claims never judges them: a different family, in an isolated
-  session, with no provenance. This targets the observed failure — real paper, real DOI,
-  fabricated claim — which checking that a citation *exists* does not catch.
+- The model that **writes** claims never judges them. A different model family runs in an isolated
+  session with no provenance, targeting a real failure mode (real paper, real DOI, fabricated claim)
+  that citation-existence checks miss.
 - The judge refuses to run until it has been **measured** on 375 expert-labelled SciFact pairs,
   and warns if its prompt changed since. Precision on `supported` is tuned to 1.00 and recall
   sacrificed, because a false `supported` costs weeks and a false `not_addressed` costs one
@@ -168,31 +167,30 @@ ones**, and **cheap models execute, never select**.
 
 | Role | Model | Why there |
 |---|---|---|
-| Orchestrator; every irreversible judgment — pruning, selection, attribution | **Opus 5** (`claude-opus-5`) | an accepted attribution or a pruned idea cannot be undone |
-| Plumbing steps of the same orchestrator — ingest, discover, launch, collect, report assembly | **Opus 5.5** (`claude-opus-5-5`) | same role, cheaper routing; kept off biological content because its safety classifier can refuse legitimate life-science work |
+| Orchestrator; every irreversible judgment (pruning, selection, attribution) | **Opus 5** (`claude-opus-5`) | an accepted attribution or a pruned idea cannot be undone |
+| Plumbing steps of the same orchestrator (ingest, discover, launch, collect, report assembly) | **Opus 5.5** (`claude-opus-5-5`) | same role, cheaper routing; kept off biological content because its safety classifier can refuse legitimate life-science work |
 | **All** code, experiments, mechanism cards, trace summaries, paper reading, **claim judging** | **Codex** | execution is verifiable; and a different model family must judge the claims Opus wrote |
 | Peer reviewer (ScholarPeer, with web search) | **Sonnet 5.5** | a review that cannot search the literature cannot judge novelty or missing baselines |
 | Retrospective evaluation judge; optional review backend | **Gemini Flash** | independent of the idea generator; free tier is enough |
 
-Two things this table is easy to misread:
+A couple of clarifications on this split:
 
-- **Opus never writes code — neither does Sonnet.** Codex is the only author of code, scripts,
-  patches and documentation. Opus instructs and decides; it authors nothing but judgements
-  (verdicts, specs, gate decisions). Sonnet appears in exactly one place, the reviewer.
-- **The Opus 5 / Opus 5.5 split is not "biology versus code".** Both run *the orchestrator*,
-  making decisions; the split is only which steps carry biological content
-  (`config/models.json`). `max_call.sh` verdicts and `supervise.sh` gate sessions are pinned to
-  `claude-opus-5` for the same reason.
+- **Neither Opus nor Sonnet writes code.** Codex authors all code, scripts, patches, and
+  documentation. Opus instructs and decides (verdicts, specs, gate decisions), and Sonnet only
+  runs as the reviewer.
+- **The Opus 5 / Opus 5.5 split is not "biology versus code".** Both run the orchestrator; the
+  split only separates steps that touch biological content (`config/models.json`). `max_call.sh`
+  verdicts and `supervise.sh` gate sessions stay pinned to `claude-opus-5` for the same reason.
 
 Delegation from the orchestrator goes through `scripts/codex_run.sh` and nothing else: the
 driver launches it with `--tools "Bash,Read,Write,Edit,Glob,Grep"`, so it has no agent-spawning
 tool and cannot hand work to a Claude subagent.
 
-**Gemini is not part of a research run.** It is reached only by `scripts/gemini.py`, from
-`scripts/retro.py` — the retrospective evaluation harness, which measures the pipeline rather
-than running it — and from the optional `scholarpeer.py --backend gemini`. Its value there is
-precisely that it touches nothing else: judging whether our seed ideas reached a later paper's
-mechanism is not a judgement the idea generator's own family should make.
+**Gemini is not part of a research run.** It is only called by `scripts/gemini.py` from
+`scripts/retro.py` (the retrospective evaluation harness that measures the pipeline rather than
+running it) and from the optional `scholarpeer.py --backend gemini`. Keeping it isolated from the
+main run ensures the idea generator's own model family does not grade whether seed ideas reached a
+later paper's mechanism.
 
 ## 5. Compute, per machine
 
@@ -214,8 +212,8 @@ supported configuration, not a degraded one.
 
 ## 6. Dynamic action space
 
-Tools are never preloaded into a model's context — discovered, inspected, invoked on demand
-(~10 tokens per tool for the index), after iBioGenie's dynamic action space.
+Tools are never preloaded into a model's context. Following iBioGenie's dynamic action space, they
+are discovered, inspected, and invoked on demand (~10 tokens per tool for the index).
 
 ```mermaid
 flowchart LR
@@ -237,20 +235,20 @@ validation.
 
 Registered today, each with its fixture: homology clustering (MMseqs2), the NLI claim
 classifier, UniProt and AlphaFold DB fetchers, the problem-structure index, and three standards
-adapters — `seq_standards` (GenBank/EMBL/FASTA/SwissProt + NCBI), `sbol3_io` (SBOL3 read, write,
-validate), `igem_rfc` (RFC10/12/25 assembly-standard compliance).
+adapters: `seq_standards` (GenBank/EMBL/FASTA/SwissProt + NCBI), `sbol3_io` (SBOL3 read, write,
+validate), and `igem_rfc` (RFC10/12/25 assembly-standard compliance).
 
 ## 7. Extending it
 
 | You want to | Do this |
 |---|---|
-| Run it on your own problem | `config/problem.json` + `inputs/` — see `inputs/README.md`. Nothing else is problem-specific |
+| Run it on your own problem | `config/problem.json` + `inputs/` (see `inputs/README.md`). Nothing else is problem-specific |
 | Add a tool | `prompts/tool_add.md` is the contract. Fixture with a known answer is mandatory; `registry.py add` enforces it |
 | Add a data standard | Copy `tools/adapters/igem_rfc.py`: pure-stdlib adapter, fixture declaring hand-checked answers in a readable file, then `registry.py add` |
 | Change a judgment standard | the 7 judgment prompts in `prompts/`. `max_call.sh` refuses any still marked `status: DRAFT`, so a half-agreed standard cannot make an irreversible call |
 | Add a pipeline stage | a card in `docs/stages/`, a `next_action` type in `config/effort.json` and `config/models.json`, and a schema in `schemas/` |
 | Swap a model | `config/models.json`. Keep the family split: whoever writes claims must not judge them |
-| Check your setup | `python scripts/selftest.py` — offline, read-only, starts no model |
+| Check your setup | `python scripts/selftest.py` (offline, read-only, starts no model) |
 
 Two invariants to preserve if you change anything: **numbers never pass through a language
 model**, and **no claim without a verbatim span a different model family marked supported**.

@@ -31,15 +31,15 @@ model, and separates **FAIL** (broken) from **skip** (an optional dependency you
 ```
 
 It picks the recipe your machine can actually use (brew, apt, conda, pip, npm), prints every
-command before running it, and **never runs sudo** — anything needing root is printed for you
-instead. Claude Code's installer and Colab's sign-in need a human, so those are printed too,
+command before running it, and **never runs sudo** (anything needing root is printed for you
+instead). Claude Code's installer and Colab's sign-in need a human, so those are printed too,
 never attempted.
 
 ## 1. What you must have
 
 | | Why | Cost |
 |---|---|---|
-| Python ≥ 3.10 | everything | — |
+| Python ≥ 3.10 | everything | free |
 | `jq` | `driver.sh` reads state with it | `brew install jq` / `apt install jq` |
 | **Claude Code** | the orchestrator and every irreversible judgment | [claude.com/claude-code](https://claude.com/claude-code) |
 | **Codex CLI** | writes all code, reads papers, judges claims | `npm i -g @openai/codex` |
@@ -49,9 +49,9 @@ Everything else is optional and degrades gracefully. `selftest.py` tells you whi
 missing piece disables.
 
 **macOS note:** the local job runner (`runner.sh`) needs bash ≥ 4 for associative arrays, and
-macOS ships 3.2 — `brew install bash` if you want it. The orchestrator, supervisor, dashboard and
-the Kaggle compute route all run fine on stock bash 3.2, and `scripts/_env.sh` shims the missing
-`timeout` and `setsid`.
+macOS ships 3.2 (run `brew install bash` if you want local jobs). The orchestrator, supervisor,
+dashboard, and Kaggle compute route all run fine on stock bash 3.2, and `scripts/_env.sh` shims
+the missing `timeout` and `setsid`.
 
 ## 2. Where experiments run
 
@@ -69,23 +69,23 @@ scripts/doctor.sh                     # can it actually run a job right now?
 | `colab` | no CUDA and no Kaggle, but the Colab CLI is signed in | T4/L4/A100/H100 against your compute units; `scripts/colab_run.py` |
 | `cpu` | none of the above | everything except experiments |
 
-Kaggle and Colab can both be configured. `auto` names one for unattended steps and the other
-stays available through its own launcher — they run concurrently, so a fold grid can be split
+Kaggle and Colab can both be configured. `auto` names one for unattended steps while the other
+stays available through its own launcher. They run concurrently, so a fold grid can be split
 across both with identical seeds.
 
-### No GPU? Use Kaggle — this is a first-class route, not a fallback
+### Running without a local GPU (Kaggle)
 
 Put a Kaggle API token in `.env` (`KAGGLE_USERNAME`, `KAGGLE_KEY` from
 [kaggle.com/settings/api](https://www.kaggle.com/settings/api)) and the pipeline routes experiments
-to a Kaggle kernel automatically. `scripts/doctor.sh` then checks credentials, the client and your
+to a Kaggle kernel automatically. `scripts/doctor.sh` then checks credentials, the client, and your
 quota instead of looking for a GPU, so `launch` steps proceed normally.
 
-Four things to know, learned the hard way and encoded in the scripts:
+Four quirks we ran into and handled in the scripts:
 
 1. **Clients ≥ 2.x authenticate with `KAGGLE_API_TOKEN` and silently ignore the legacy
    username/key pair.** With only the legacy pair, every write returns a bare 401 while
-   *unauthenticated* reads still succeed — which looks like a key-scope problem and is not.
-   `kaggle_run.py` mirrors `KAGGLE_KEY` onto `KAGGLE_API_TOKEN` for you.
+   *unauthenticated* reads still succeed, which looks like a key-scope problem even though it is
+   not. `kaggle_run.py` mirrors `KAGGLE_KEY` onto `KAGGLE_API_TOKEN` for you.
 2. **The API has no cancel call.** A hung kernel burns quota until Kaggle's 12 h cap or you stop
    it in the browser. So submit *small checkpointed units*, one fold per kernel, always with
    `--max-hours` (default 6, never above 8).
@@ -99,8 +99,8 @@ Four things to know, learned the hard way and encoded in the scripts:
 Google ships an official CLI, and it is what makes Colab automatable:
 
 ```bash
-./bioto install colab          # pip install google-colab-cli
-python scripts/colab_run.py auth   # one-time browser sign-in — a human has to do this
+./bioto install colab              # pip install google-colab-cli
+python scripts/colab_run.py auth   # one-time browser sign-in (needs a human)
 ```
 
 Then `scripts/colab_run.py submit <job> --code DIR --entry script.py --gpu T4` provisions a
@@ -169,7 +169,7 @@ touch state/SUPERVISOR_STOP     # to stop
 ```
 
 The underlying scripts are unchanged and still work directly (`./driver.sh`,
-`python scripts/state.py ...`) — `bioto` is a convenience, not a gatekeeper.
+`python scripts/state.py ...`). `bioto` is just a wrapper, not a gatekeeper.
 
 **Do not babysit a run from a long-lived interactive session.** On the first real run the four
 driver steps cost $6.26 total, while one long-lived context re-sent on every tick dominated the
@@ -188,14 +188,14 @@ pip install -e ".[all]"         # everything (~3 GB)
 | Extra | Unlocks | Without it |
 |---|---|---|
 | `ml` | local NLI judge, structure index, local training | Codex judges claims (the default anyway); discovery is keyword-only |
-| `extract` | full text from PDFs | arXiv LaTeX, Europe PMC XML and bioRxiv still work — often better |
+| `extract` | full text from PDFs | arXiv LaTeX, Europe PMC XML, and bioRxiv still work (often better) |
 | `standards` | `sbol3_io` registered tool (SBOL3 read/write/validate) | GenBank/EMBL/FASTA still work (`seq_standards`, biopython is core), and so does `igem_rfc`, which is pure stdlib |
 | `browser` | paywalled full text via your library session | those papers become non-load-bearing, which is recorded, not hidden |
 | `vault` | 2.67M-paper structure index (~1.9 h, ~6.5 GB) | discovery works; cross-field search is keyword-only |
 
-`mmseqs2` is not pip-installable. It powers homology-aware splits and leakage checks — the single
-most important guard against a beautiful number that means nothing. Get it with
-`./install.sh --micromamba`, or `conda install -c bioconda mmseqs2`.
+`mmseqs2` is not pip-installable. It powers homology-aware splits and leakage checks, which is the
+main guard against inflated benchmark scores. Get it with `./install.sh --micromamba` or
+`conda install -c bioconda mmseqs2`.
 
 ## 6. The claim judge needs calibrating once
 
@@ -207,7 +207,7 @@ python scripts/build_calibration.py          # builds 375 pairs from SciFact
 python scripts/calibrate.py run --judge codex
 ```
 
-Re-run after any edit to `prompts/judge_claim.md` — `verify.py` compares its sha256 and warns.
+Re-run after any edit to `prompts/judge_claim.md` (`verify.py` checks its sha256 and warns).
 Reference measurement: supported precision 1.00 (55/55), Wilson 95% lower bound 0.935, recall
 0.367. Low recall is deliberate; see `calibration/README.md`.
 
@@ -224,7 +224,7 @@ Reference measurement: supported precision 1.00 (55/55), Wilson 95% lower bound 
 | `jobs still marked running` in selftest | a job died without being closed: `python scripts/state.py job <name> failed` |
 | Kaggle 403 on dataset creation | transient; re-submit immediately. Not a gate |
 
-The dashboard will not work from `file://` — the page fetches JSON, which the browser blocks.
+The dashboard will not work from `file://` because browsers block local JSON fetches.
 Use `./serve.sh`.
 
 ## 8. Layout
@@ -243,5 +243,5 @@ cache/      ingested papers as paper.md + tables/*.csv (untracked)
 runs/ logs/ reports/   experiments and their outputs (untracked)
 ```
 
-A fresh clone is under 1 MB. The 5 GB a working checkout reaches is all workspace — one
-researcher's run, not source.
+A fresh clone is under 1 MB. The 5 GB a working checkout reaches is all local run workspace, not
+source code.
